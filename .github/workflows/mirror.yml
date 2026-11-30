@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   # The files the locks pin: Terraform's providers and PyPI's packages.
-  # With the mirror app (MIRROR_APP_ID, MIRROR_APP_KEY), every lock its
+  # With the mirror app (MIRROR_APP_CLIENT_ID, MIRROR_APP_KEY), every lock its
   # installation reaches, private repositories' included; without it, the
   # public repositories' locks.
   locks:
@@ -50,10 +50,10 @@ jobs:
       # Read-only (contents: read) on the repositories it is installed on.
       - name: Mint the mirror app's token
         id: app
-        if: vars.MIRROR_APP_ID != ''
+        if: vars.MIRROR_APP_CLIENT_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.MIRROR_APP_ID }}
+          client-id: ${{ vars.MIRROR_APP_CLIENT_ID }}
           private-key: ${{ secrets.MIRROR_APP_KEY }}
           owner: ${{ github.repository_owner }}
           permission-contents: read

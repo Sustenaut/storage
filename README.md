@@ -308,7 +308,7 @@ an hour ago may not be copied yet; run the workflow by hand to copy it now.
 `requirements*.lock` at the default branch of the repositories the mirror
 may read, and the next two copy what they pin. With the
 `sustenaut-storage-mirror` GitHub App (`apps/sustenaut-storage-mirror.json`,
-contents: read; its id and key are `MIRROR_APP_ID` and `MIRROR_APP_KEY`
+contents: read; its client id and key are `MIRROR_APP_CLIENT_ID` and `MIRROR_APP_KEY`
 here, sent by `./with-secrets ./pubsec app-secrets`), those are the
 repositories its installation reaches, the private ones included. Without
 it, they are the owners' public repositories. `scripts/go-live-mirror-app.sh`

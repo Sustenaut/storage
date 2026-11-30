@@ -27,6 +27,10 @@
     "key": {
       "from": "sustenaut-storage-mirror-app-key",
       "to": "MIRROR_APP_KEY"
+    },
+    "client_id": {
+      "from": "sustenaut-storage-mirror-client-id",
+      "to": "MIRROR_APP_CLIENT_ID"
     }
   },
   "mirror": {
