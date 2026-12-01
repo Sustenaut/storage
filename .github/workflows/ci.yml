@@ -1,0 +1,68 @@
+# Written by `pubrules sync` from the ci block of pubrules.json. Do not edit:
+# change pubrules.json and run `pubrules sync`.
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push: { branches: [main] }
+
+permissions:
+  contents: read
+
+# A pull request's new commit cancels its run in progress; a run on any
+# other event is never cancelled, nor replaced while it waits.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The site as deploy-static checks it before a deploy, so a site that
+  # would fail to deploy fails the pull request. It deploys nothing.
+  site:
+    name: ci / site
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: Sustenaut/pubhost/actions/deploy-static@66eda35540c3484caa18ba55129570674fb00ad7 # v0.4.0
+        with: {"dir": "public", "check-only": "true"}
+
+  # pubrules' CI for this kind of repository: the jobs `plan` names for
+  # each event, each pubrules' own reusable workflow at the same commit,
+  # and `passed` (ci / passed), the check a ruleset requires.
+  ci:
+    needs: site
+    if: ${{ !cancelled() }}
+    uses: Sustenaut/pubrules/.github/workflows/service-ci.yml@195c88b36e30810e7edcc181ae5554c454ed0286 # v0.54.1
+    with:
+      plan: |
+        {
+          "on": {
+            "pull_request": {
+              "checks": "run",
+              "tests": "run",
+              "sonar": "run"
+            },
+            "merge_group": {
+              "tested": "run",
+              "checks": "untested",
+              "tests": "untested"
+            },
+            "push": {
+              "tested": "run",
+              "checks": "untested",
+              "tests": "untested",
+              "sonar": "scan"
+            }
+          }
+        }
+      setup: "npm ci"
+      test: "npm test"
+      shellcheck: "with-secrets mirror/*.sh scripts/*.sh"
+      before: "${{ toJSON(needs) }}"
+    secrets: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
