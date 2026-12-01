@@ -1218,9 +1218,11 @@
     "/_clean": {
       "post": {
         "operationId": "clean",
-        "summary": "Delete what each public tenant's site no longer uses, at most once in 20 hours",
+        "summary": "Delete what each public tenant's site no longer uses, at most once in 20 hours; only for the principals in src/issuers.json's clean",
         "security": [
-          {}
+          {
+            "oidc": []
+          }
         ],
         "responses": {
           "200": {
@@ -1232,6 +1234,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
           },
           "429": {
             "$ref": "#/components/responses/429"

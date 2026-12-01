@@ -1,7 +1,8 @@
 # Nightly: asks storage.sustenaut.eu to delete the photos no site uses any
-# more (src/storage.js, clean). It needs no secret: the service runs a
-# clean-up at most once a day, whoever asks. It stays off with the deploy,
-# until STORAGE_DEPLOY is "on".
+# more (src/storage.js, clean). The service takes this workflow's OpenID Connect
+# token on main (src/issuers.json's "clean"), so it needs no secret, and runs a
+# clean-up at most once a day. It stays off with the deploy, until
+# STORAGE_DEPLOY is "on".
 name: clean
 
 on:
@@ -13,11 +14,15 @@ permissions: {}
 
 jobs:
   clean:
-    if: vars.STORAGE_DEPLOY == 'on'
+    if: vars.STORAGE_DEPLOY == 'on' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     steps:
       - name: Clean up
         run: |
-          curl -fsS -X POST https://storage.sustenaut.eu/_clean | tee report.json
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=storage.sustenaut.eu" | jq -r .value)
+          curl -fsS -X POST -H "Authorization: Bearer $token" https://storage.sustenaut.eu/_clean | tee report.json
           echo
           jq -r 'to_entries[] | "\(.key): \(.value.deleted // [] | length) deleted\(if .value.skipped then ", skipped: \(.value.skipped)" else "" end)"' report.json

@@ -17,7 +17,7 @@ Feature: The mirrors' indexes: Terraform's provider network mirror of a tenant w
     And the tenant "wheels" as tenants.json has it
     And the tenant "pypi" as tenants.json has it
     And the bucket lists 2 objects a page
-    And requests carry a GitHub Actions token for "Sustenaut/storage" at "refs/heads/main"
+    And requests carry a GitHub Actions token for "Sustenaut/storage/.github/workflows/mirror.yml" at "refs/heads/main"
 
   Scenario: A provider's archive is kept under its provider's address
     Given the form "archive" holding:

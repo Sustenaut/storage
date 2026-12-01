@@ -8,21 +8,21 @@ Feature: Buffers: files in folders, sent, read, listed and deleted by the princi
     And the "GitHub's OIDC issuer" service publishes its test keys
     And the tenant "calls" is:
       """
-      {"private": true, "inbox": true, "read": ["github:Sustenaut/reader@refs/heads/main"],
-       "write": ["github:Sustenaut/sender@refs/heads/main", "github:Sustenaut/ingest@refs/heads/main"],
-       "delete": ["github:Sustenaut/ingest@refs/heads/main"]}
+      {"private": true, "inbox": true, "read": ["github:Sustenaut/reader/.github/workflows/deploy.yml@refs/heads/main"],
+       "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main", "github:Sustenaut/ingest/.github/workflows/deploy.yml@refs/heads/main"],
+       "delete": ["github:Sustenaut/ingest/.github/workflows/deploy.yml@refs/heads/main"]}
       """
     And the tenant "other" is:
       """
-      {"private": true, "inbox": true, "read": [], "write": ["github:Sustenaut/stranger@refs/heads/main"], "delete": []}
+      {"private": true, "inbox": true, "read": [], "write": ["github:Sustenaut/stranger/.github/workflows/deploy.yml@refs/heads/main"], "delete": []}
       """
     And the tenant "plain" is:
       """
-      {"private": true, "read": [], "write": ["github:Sustenaut/sender@refs/heads/main"]}
+      {"private": true, "read": [], "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main"]}
       """
     And the tenant "open" is:
       """
-      {"inbox": true, "repository": "o/r", "write": ["github:Sustenaut/sender@refs/heads/main"]}
+      {"inbox": true, "repository": "o/r", "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main"]}
       """
     And a file "calls.avro" holding the bytes of "an Avro file of 5 bytes"
 

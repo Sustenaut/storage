@@ -1,4 +1,4 @@
-Feature: The plane tenant, as tenants.json has it: each plane repository's main writes a head another reads, and others can't
+Feature: The plane tenant, as tenants.json has it but for who is listed: one writes a head another reads, and others can't
   The storage service (src/storage.js) with tenants.json's tenants, an R2
   bucket in memory, and GitHub's OIDC issuer a fake service publishing a key
   made for the tests. {"a":1} is stored under
@@ -7,9 +7,13 @@ Feature: The plane tenant, as tenants.json has it: each plane repository's main 
   Background:
     Given a scratch directory
     And the "GitHub's OIDC issuer" service publishes its test keys
-    And every tenant of tenants.json
+    And the tenant "plane" as tenants.json has it, but with:
+      """
+      {"read": ["github:Sustenaut/notifier/.github/workflows/deploy.yml@refs/heads/main"],
+       "write": ["github:Sustenaut/observability/.github/workflows/deploy.yml@refs/heads/main", "github:Sustenaut/notifier/.github/workflows/deploy.yml@refs/heads/main"]}
+      """
 
-  Scenario: A plane repository's main stores a file in the plane tenant
+  Scenario: A writer stores a file in the plane tenant
     Given requests carry a GitHub Actions token for "Sustenaut/observability" at "refs/heads/main"
     And the form "state" holding:
       | field | file       | content          |
@@ -18,7 +22,7 @@ Feature: The plane tenant, as tenants.json has it: each plane repository's main 
     Then the answer is 200
     And the answer includes '"id":"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"'
 
-  Scenario: Another plane repository's main moves a head to it
+  Scenario: Another writer moves a head to it
     Given the bucket already holds:
       | key                                                                                 | content          |
       | plane/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/state.json | the text {"a":1} |
@@ -30,7 +34,7 @@ Feature: The plane tenant, as tenants.json has it: each plane repository's main 
       """
     Then the answer is 200
 
-  Scenario Outline: Every plane repository's main reads the head: <repository>
+  Scenario Outline: Everyone listed reads the head: <repository>
     Given the bucket already holds:
       | key                                                                                 | content          |
       | plane/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/state.json | the text {"a":1} |
@@ -44,11 +48,6 @@ Feature: The plane tenant, as tenants.json has it: each plane repository's main 
       | repository           |
       | observability        |
       | notifier             |
-      | integrations         |
-      | release-controlplane |
-      | opportunity-site     |
-      | notebooks            |
-      | auth                 |
 
   Scenario Outline: Nobody else reads the plane's head: <repository> at <ref>
     Given the bucket already holds:

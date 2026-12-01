@@ -168,7 +168,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | HEAD   | /{tenant}/{hostname}/{namespace}/{type}/{index} | /all/registry.terraform.io/hashicorp/google/index.json                             | 200    |
       | GET    | /{tenant}/simple/{project}/                     | /all/simple/pytest/                                                                | 404    |
       | HEAD   | /{tenant}/simple/{project}/                     | /all/simple/pytest/                                                                | 404    |
-      | POST   | /_clean                                         | /_clean                                                                            | 200    |
+      | POST   | /_clean                                         | /_clean                                                                            | 401    |
 
   Scenario Outline: A request for no route says so: <method> <path>
     Given the tenant "all" is:

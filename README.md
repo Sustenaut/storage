@@ -32,7 +32,7 @@ in [integrations](https://github.com/Sustenaut/integrations), on its `Caller`.
 | `DELETE /<tenant>/<inbox\|batches\|rejected>/...` | Deletes one, for a principal on the tenant's `delete` list. |
 | `GET /<tenant>/list?prefix=inbox/` | Lists a buffer's files in name order, up to 1,000 at a time, with a `cursor` for the next page. |
 | `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed. |
-| `POST /_clean` | Deletes the photos and files each tenant no longer uses, at most once a day. Kept files are never deleted. |
+| `POST /_clean` | Deletes the photos and files each tenant no longer uses, at most once a day, for the workflow that calls it nightly (`src/issuers.json`'s `clean`) alone. Kept files are never deleted. |
 
 An upload has to carry the editor's GitHub token
 (`Authorization: Bearer …`), and it is stored only if that token can push to
@@ -98,23 +98,23 @@ without `kept` doesn't unkeep it.
 |---|---|---|
 | `visit-ee` | visit.ee | photos |
 | `opportunity` (private) | opportunity.sustenaut.eu | photos, and pdf, pptx, docx, png, jpg, svg, csv and xlsx files |
-| `publications` (private) | pub.sustenaut.eu's publet objects | each publication release's `publication-0-objects.tar.gz`, uploaded by Sustenaut/business-plan's main and read by Sustenaut/pub-site, Sustenaut/estimate and the review site's pod (`k8s:review/app`); all kept; a `publication-0` head, moved by business-plan's editors, names the release the review site shows |
-| `pdc` | pub.sustenaut.eu's copy of the PDC's signed objects (cbor) and their reading data (json), public like the PDC's own repository; all kept, written by Sustenaut/pub-site's main | a CID is a file's SHA-256, so each is at an address worked out from its CID |
-| `release-sustenaut`, `release-schryer` (private) | the release control plane's board snapshots, one tenant per GitHub owner | json files, all kept, written by each owner's release-controlplane main, and each read by its own owner's deployment alone (`k8s:release/app`, `k8s:release-schryer/app`); a `board` head names the latest |
-| `plane` (private) | the operating plane's shared state | json files of at most 1 MiB, all kept, written and read by the main branch of each of Sustenaut's observability, notifier, integrations, release-controlplane, opportunity-site, notebooks and auth (`github:Sustenaut/<repo>@refs/heads/main`); named heads (`<owner>.<repo>.<unit>`, each a unit's deploy journal) point at the latest of each. The convergence engine (`k8s:convergence/app`) reads and writes it too: its walks' journals, and the history its pages show. |
+| `publications` (private) | pub.sustenaut.eu's publet objects | each publication release's `publication-0-objects.tar.gz`, uploaded by Sustenaut/business-plan's editors and read by its publication workflow, Sustenaut/pub-site's and Sustenaut/estimate's deploys and the review site's pod (`k8s:review/app`); all kept; a `publication-0` head, moved by business-plan's editors, names the release the review site shows |
+| `pdc` | pub.sustenaut.eu's copy of the PDC's signed objects (cbor) and their reading data (json), public like the PDC's own repository; all kept, written by Sustenaut/pub-site's deploy | a CID is a file's SHA-256, so each is at an address worked out from its CID |
+| `release-sustenaut`, `release-schryer` (private) | the release control plane's board snapshots, one tenant per GitHub owner | json files, all kept, written by each owner's release-controlplane `hourly-board.yml`, and each read by its own owner's deployment alone (`k8s:release/app`, `k8s:release-schryer/app`); a `board` head names the latest |
+| `plane` (private) | the operating plane's shared state | json files of at most 1 MiB, all kept, written and read by the convergence engine alone (`k8s:convergence/app`): its walks' journals, and the history its pages show; named heads (`<owner>.<repo>.<unit>`, each a unit's deploy journal) point at the latest of each. |
 | `calls-integrations`, `calls-visit-ee`, `calls-opportunity-site`, `calls-business-plan`, `calls-storage`, `calls-release-controlplane`, `calls-notifier`, `calls-convergence-engine` (private) | the integrations call log's buffers, one tenant per consuming project (see Buffers below): written by the services that make the calls, loaded and deleted by its ingest pod alone. `calls-storage` is this service's own: integrations' call-log Durable Object writes it, from the records this service sends it. `calls-release-controlplane` is written by both owners' release-controlplane deployments (`k8s:release/app`, `k8s:release-schryer/app`). |
 | `need-states` (private) | the convergence engine's facts, a buffer (see Buffers below): each need's state in each walk | written by the engine (`k8s:convergence/app`), loaded into BigQuery and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`), for observability's `need_drift` rule |
 | `signals` (private) | Sustenaut/observability's signals, a buffer (see Buffers below) | written by observability's evaluator (`k8s:observability/evaluator`), loaded into BigQuery and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `notifier` (private) | Sustenaut/notifier's state: which signals it has posted | small json files, written and read by the notifier's pod alone (`k8s:notifier/app`); a `posted` head names the latest, moved with `If-Match` so two runs can't both win. It writes a new file only when it has posted something. |
 | `ci-usage` (private) | CI's wait times and compute load, a buffer (see Buffers below): one row per finished GitHub Actions job, and the k3s server's usage every two minutes | written by the integrations ci-jobs poller (`k8s:integrations/ci-jobs`) and the sampler beside the runners (`k8s:ci/usage`), loaded into BigQuery's `platform.ci_jobs` and `platform.cluster_usage` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `ci-jobs` (private) | the ci-jobs poller's state: which finished jobs it has written | small json files, written and read by the poller's pod alone (`k8s:integrations/ci-jobs`); a `written` head names the latest, moved with `If-Match` so two runs can't both win |
-| `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by docs' editors from their own machines (`pubdoc approve`) and read by docs' main (`pubdoc verify --remote`) |
+| `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by docs' editors from their own machines (`pubdoc approve`) and read by them (`pubdoc verify --remote`) |
 | `publet-design` | Sustenaut/publet's design documents | the approved pdf and txt renders of its `design/` project, public like the repository; all kept, never cleaned; uploaded by publet's editors (`pubdoc approve`) |
-| `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by its editors from their own machines and read by business-plan's main |
-| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by business-plan's main and the review site's pod (`k8s:review/app`), which loads them at start; a `gathered` head, moved by business-plan's editors, names the index of the objects it loads |
-| `pypi` | the PyPI files the requirements locks pin, copied by the mirror workflow, served as a simple repository index (see The mirror below) | whl, gz and zip files, public, all kept, never cleaned; written by Sustenaut/storage's main alone |
-| `terraform` | the Terraform providers CI uses, copied from their registries by the mirror workflow, served by Terraform's network mirror protocol (see The mirror below) | zip files, public, all kept, never cleaned; written by Sustenaut/storage's main alone |
-| `wheels` | the wheels of Sustenaut's public releases, copied from GitHub by this repository's own mirror workflow (see The mirror below) | whl files, public, all kept, never cleaned; written by Sustenaut/storage's main alone |
+| `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by its editors from their own machines and read by business-plan's corpus-objects workflow |
+| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by the review site's pod (`k8s:review/app`), which loads them at start; a `gathered` head, moved by business-plan's editors, names the index of the objects it loads |
+| `pypi` | the PyPI files the requirements locks pin, copied by the mirror workflow, served as a simple repository index (see The mirror below) | whl, gz and zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
+| `terraform` | the Terraform providers CI uses, copied from their registries by the mirror workflow, served by Terraform's network mirror protocol (see The mirror below) | zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
+| `wheels` | the wheels of Sustenaut's public releases, copied from GitHub by this repository's own mirror workflow (see The mirror below) | whl files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
 
 ### Buffers
 
@@ -159,11 +159,12 @@ is on the tenant's lists:
 | `read` | may read its photos and files |
 | `write` | may upload, and read |
 
-A principal is `github:<owner>/<repo>` (any ref) or
-`github:<owner>/<repo>@<ref>` (only that ref, such as
-`refs/heads/main`): a GitHub Actions job of that repository. `auth:<client>`, a
-client of auth.sustenaut.eu, is ready in `src/jwt.js`, waiting for its
-issuer to be turned on. Personal tokens and GitHub App tokens are not taken by a private tenant,
+A principal is `github:<owner>/<repo>/.github/workflows/<file>@<ref>`, such as
+`github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main`: a job of a
+run of that workflow at that ref, and of no other workflow of the repository (a
+reusable workflow's job is the caller's). A list's entry is matched word for word, and
+the tests fail on one that names a repository alone. Renaming a workflow that uses
+storage takes changing its entry here first. Personal tokens and GitHub App tokens are not taken by a private tenant,
 and it needs no `repository`, unless it says `"editors": true`: then a GitHub
 token that may push to its `repository` may read and write it too, checked
 with GitHub (and kept a minute, as above). `sources`, `facts`, `publications`, `documents` and `opportunity` do, because people upload
@@ -177,9 +178,8 @@ name their addresses.
 `k8s:<namespace>/<account>` is a pod on the Sustenaut k3s server, by its
 projected service-account token (below).
 
-A token is taken only if it is RS256, from a trusted issuer (only
-`https://token.actions.githubusercontent.com` for now), signed by a key in
-that issuer's published key set, for the audience `storage.sustenaut.eu`,
+A token is taken only if it is RS256, from a trusted issuer (`src/issuers.json`),
+signed by a key in that issuer's key set, for the audience `storage.sustenaut.eu`,
 and in date (a minute of clock skew allowed). The service fetches the key
 sets itself and keeps them for ten minutes, so it holds no secret.
 
@@ -200,6 +200,22 @@ token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
 curl -fsS -H "Authorization: Bearer $token" -F file=@publication-0-objects.tar.gz \
   https://storage.sustenaut.eu/publications/files
 ```
+
+### Who is trusted
+
+`src/issuers.json` lists the issuers whose tokens are taken, their audience, and the
+principals that may start the clean-up (`clean`). Each issuer has
+
+| Key | What |
+|---|---|
+| `kind` | how its tokens name their principal: `github-actions`, `kubernetes` or `google` |
+| `prefix` | what its principals start with, such as `k8s`; no two clusters share one |
+| `issuer` | the name in its tokens' `iss` |
+| `jwks` or `keys` or `pinned` | its keys: fetched from an address, written here, or kept in a file beside it (`src/k8s.json`) |
+
+Another cluster, such as a partner's, is one more entry with its own prefix
+and its own `keys`. Clusters often share an issuer name, so a token is the one's whose
+keys hold its key id, and it must be signed by that key.
 
 ### Google service accounts
 

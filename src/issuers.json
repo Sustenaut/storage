@@ -1,0 +1,30 @@
+{
+  "comment": "Whose OpenID Connect tokens the service takes, for which audience, and who may start the clean-up (src/jwt.js). Each issuer has a kind, which says how its tokens name their principal, and the prefix its principals start with: no two clusters share one. Its keys are fetched from jwks, or pinned here as keys, or in src/k8s.json (\"pinned\").",
+  "audience": "storage.sustenaut.eu",
+  "issuers": [
+    {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "kind": "github-actions",
+      "prefix": "github",
+      "jwks": "https://token.actions.githubusercontent.com/.well-known/jwks"
+    },
+    {
+      "kind": "kubernetes",
+      "prefix": "k8s",
+      "pinned": "k8s.json"
+    },
+    {
+      "issuer": "https://accounts.google.com",
+      "kind": "google",
+      "prefix": "gcp",
+      "jwks": "https://www.googleapis.com/oauth2/v3/certs"
+    },
+    {
+      "issuer": "accounts.google.com",
+      "kind": "google",
+      "prefix": "gcp",
+      "jwks": "https://www.googleapis.com/oauth2/v3/certs"
+    }
+  ],
+  "clean": ["github:Sustenaut/storage/.github/workflows/clean.yml@refs/heads/main"]
+}

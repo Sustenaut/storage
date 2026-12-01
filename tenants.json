@@ -41,7 +41,6 @@
       "pdf"
     ],
     "read": [
-      "github:Sustenaut/business-plan@refs/heads/main",
       "k8s:review/app"
     ],
     "repository": "Sustenaut/business-plan",
@@ -61,7 +60,7 @@
     "private": true,
     "editors": true,
     "read": [
-      "github:Sustenaut/business-plan@refs/heads/main"
+      "github:Sustenaut/business-plan/.github/workflows/corpus-objects.yml@refs/heads/main"
     ],
     "repository": "Sustenaut/business-plan",
     "files": {
@@ -77,12 +76,10 @@
     "editors": true,
     "repository": "Sustenaut/business-plan",
     "read": [
-      "github:Sustenaut/pub-site",
-      "github:Sustenaut/estimate",
+      "github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main",
+      "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main",
+      "github:Sustenaut/estimate/.github/workflows/deploy.yml@refs/heads/main",
       "k8s:review/app"
-    ],
-    "write": [
-      "github:Sustenaut/business-plan@refs/heads/main"
     ],
     "files": {
       "types": [
@@ -95,7 +92,7 @@
   },
   "pdc": {
     "write": [
-      "github:Sustenaut/pub-site@refs/heads/main"
+      "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"
     ],
     "files": {
       "types": [
@@ -113,7 +110,7 @@
       "k8s:release/app"
     ],
     "write": [
-      "github:Sustenaut/release-controlplane@refs/heads/main"
+      "github:Sustenaut/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main"
     ],
     "files": {
       "types": [
@@ -129,7 +126,7 @@
       "k8s:release-schryer/app"
     ],
     "write": [
-      "github:schryer/release-controlplane@refs/heads/main"
+      "github:schryer/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main"
     ],
     "files": {
       "types": [
@@ -142,23 +139,9 @@
     "private": true,
     "heads": true,
     "read": [
-      "github:Sustenaut/observability@refs/heads/main",
-      "github:Sustenaut/notifier@refs/heads/main",
-      "github:Sustenaut/integrations@refs/heads/main",
-      "github:Sustenaut/release-controlplane@refs/heads/main",
-      "github:Sustenaut/opportunity-site@refs/heads/main",
-      "github:Sustenaut/notebooks@refs/heads/main",
-      "github:Sustenaut/auth@refs/heads/main",
       "k8s:convergence/app"
     ],
     "write": [
-      "github:Sustenaut/observability@refs/heads/main",
-      "github:Sustenaut/notifier@refs/heads/main",
-      "github:Sustenaut/integrations@refs/heads/main",
-      "github:Sustenaut/release-controlplane@refs/heads/main",
-      "github:Sustenaut/opportunity-site@refs/heads/main",
-      "github:Sustenaut/notebooks@refs/heads/main",
-      "github:Sustenaut/auth@refs/heads/main",
       "k8s:convergence/app"
     ],
     "files": {
@@ -298,7 +281,7 @@
   },
   "wheels": {
     "write": [
-      "github:Sustenaut/storage@refs/heads/main"
+      "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
     "files": {
       "types": [
@@ -310,7 +293,7 @@
   },
   "terraform": {
     "write": [
-      "github:Sustenaut/storage@refs/heads/main"
+      "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
     "providers": true,
     "files": {
@@ -323,7 +306,7 @@
   },
   "pypi": {
     "write": [
-      "github:Sustenaut/storage@refs/heads/main"
+      "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
     "simple": true,
     "files": {
@@ -371,7 +354,7 @@
       "k8s:integrations/ingest"
     ],
     "write": [
-      "github:Sustenaut/release-controlplane@refs/heads/main",
+      "github:Sustenaut/release-controlplane/.github/workflows/fleet-nightly.yml@refs/heads/main",
       "k8s:integrations/ingest"
     ],
     "delete": [
@@ -413,9 +396,6 @@
     "private": true,
     "editors": true,
     "repository": "Sustenaut/docs",
-    "read": [
-      "github:Sustenaut/docs@refs/heads/main"
-    ],
     "files": {
       "types": [
         "pdf",

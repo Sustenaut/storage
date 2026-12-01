@@ -1,75 +1,88 @@
 // Who is behind an OpenID Connect token (a JWT), for the tenants that name
 // their readers and writers (tenants.json "read" and "write").
 //
-// Only the issuers below are trusted, each with its own key set and its own
-// way of naming the caller (a principal):
+// Only the issuers in issuers.json are trusted, each with its own key set and
+// its own way of naming the caller (a principal), by its kind:
 //
-//   github:<owner>/<repo>@<ref>   a GitHub Actions job, from its OIDC token
-//                                 (permissions: id-token: write, audience
-//                                 storage.sustenaut.eu)
-//   k8s:<namespace>/<account>     a pod on the Sustenaut k3s server, from
-//                                 its projected service-account token
-//                                 (audience storage.sustenaut.eu)
-//   gcp:<account email>           a Google service account, such as a Cloud
-//                                 Run service's, from an identity token its
-//                                 metadata server gives (audience
-//                                 storage.sustenaut.eu, format=full, so the
-//                                 token says its verified email)
-//   auth:<client>                 a client of auth.sustenaut.eu (Keycloak),
-//                                 once its issuer is added here
+//   github-actions  github:<owner>/<repo>/.github/workflows/<file>@<ref>
+//                   the workflow a GitHub Actions job's run started from, at
+//                   its ref, from its OIDC token (permissions: id-token:
+//                   write): no other workflow of the repository is it
+//   kubernetes      k8s:<namespace>/<account>
+//                   a pod on a cluster, from its projected service-account token
+//   google          gcp:<account email>
+//                   a Google service account, such as a Cloud Run service's,
+//                   from an identity token its metadata server gives
+//                   (format=full, so the token says its verified email)
 //
-// A token must be RS256, for the audience AUDIENCE, from a trusted issuer,
+// Each issuer's principals start with its prefix (github, k8s and gcp above).
+// A token must be RS256, for issuers.json's audience, from a trusted issuer,
 // signed by a key of that issuer's key set, and not expired or not yet
 // valid (with LEEWAY seconds of clock skew). Anything else is refused.
 //
 // The k3s server's keys are pinned in k8s.json rather than fetched: its API
 // isn't public. Its issuer name is k3s's default, which every cluster shares,
-// so the pinned key is what makes a token ours. A new cluster (or a rotated
-// service-account key) needs k8s.json updated, from
+// so the pinned key is what makes a token a cluster's: with more than one
+// cluster of that name, the token is the one's whose keys hold its key id. A
+// new cluster (or a rotated service-account key) needs its keys updated, from
 //   ssh root@sustenaut k3s kubectl get --raw /openid/v1/jwks
 
 import K8S from "./k8s.json" with { type: "json" };
+import CONFIG from "./issuers.json" with { type: "json" };
 
-export const AUDIENCE = "storage.sustenaut.eu";
+export const AUDIENCE = CONFIG.audience;
+export const CLEANERS = CONFIG.clean;
 const LEEWAY = 60;
 const KEYS_FOR_MS = 10 * 60e3; // a key set is fetched again after this
 const UNKNOWN_KID_EVERY_MS = 60e3; // and at most this often for a key it doesn't have
 const TIMEOUT_MS = 10_000; // an issuer that hasn't answered by then counts as unreadable
 
-export const ISSUERS = {
-  "https://token.actions.githubusercontent.com": {
-    jwks: "https://token.actions.githubusercontent.com/.well-known/jwks",
-    principal: (c) => (c.repository && c.ref ? `github:${c.repository}@${c.ref}` : null),
+// What each kind of issuer's tokens name their principal, after its prefix; null for
+// a token that doesn't say who it is.
+const KINDS = {
+  "github-actions": (c) => {
+    const { repository, ref, workflow_ref: workflow } = c;
+    if (!repository || !ref || typeof workflow !== "string") return null;
+    return workflow.startsWith(`${repository}/.github/workflows/`) && workflow.endsWith(`@${ref}`) ? workflow : null;
   },
-  [K8S.issuer]: {
-    keys: K8S.jwks,
-    principal: (c) => {
-      const k = c["kubernetes.io"] || {};
-      const ns = k.namespace, sa = k.serviceaccount?.name;
-      return ns && sa && c.sub === `system:serviceaccount:${ns}:${sa}` ? `k8s:${ns}/${sa}` : null;
-    },
+  kubernetes: (c) => {
+    const k = c["kubernetes.io"] || {};
+    const ns = k.namespace, sa = k.serviceaccount?.name;
+    return ns && sa && c.sub === `system:serviceaccount:${ns}:${sa}` ? `${ns}/${sa}` : null;
   },
-  // Google, which names its issuer both ways. Any Google service account can ask for a
-  // token for this audience, so a principal is only ever its own verified address, and
-  // the tenants' lists say which accounts are ours.
-  ...Object.fromEntries(["https://accounts.google.com", "accounts.google.com"].map((iss) => [iss, {
-    jwks: "https://www.googleapis.com/oauth2/v3/certs",
-    principal: (c) => (c.email_verified === true && /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(c.email || "")
-      ? `gcp:${c.email}` : null),
-  }])),
-  // auth.sustenaut.eu, when a client there asks for this audience:
-  // "https://auth.sustenaut.eu/realms/sustenaut": {
-  //   jwks: "https://auth.sustenaut.eu/realms/sustenaut/protocol/openid-connect/certs",
-  //   principal: (c) => (c.azp ? `auth:${c.azp}` : null),
-  // },
+  // Any Google service account can ask for a token for this audience, so a principal is
+  // only ever its own verified address, and the tenants' lists say which accounts are ours.
+  google: (c) => (c.email_verified === true && /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(c.email || "")
+    ? c.email : null),
 };
+
+const PINNED = { "k8s.json": { issuer: K8S.issuer, keys: K8S.jwks } };
+
+/** The issuers as issuers.json has them, with the keys pinned beside it. */
+export const ISSUERS = issuers(CONFIG.issuers);
+
+/** A list of issuers, checked, its pinned keys filled in. Throws for one that names no
+ * kind, prefix, or keys there are, or a prefix another kind or cluster has. */
+export function issuers(list) {
+  const owner = new Map(); // a prefix -> whose it is
+  return list.map((entry) => {
+    const found = { ...entry, ...(entry.pinned ? PINNED[entry.pinned] : {}) };
+    if (!Object.hasOwn(KINDS, found.kind)) throw new Error(`issuers.json: no kind of issuer ${found.kind}`);
+    if (!found.issuer || !found.prefix || !(found.jwks || found.keys)) throw new Error(`issuers.json: ${found.issuer ?? found.kind} needs an issuer, a prefix and keys`);
+    // Two names of one fetched key set are one issuer's; two pinned sets are two clusters.
+    const whose = found.jwks ?? found.keys;
+    if (owner.has(found.prefix) && owner.get(found.prefix) !== whose) throw new Error(`issuers.json: two issuers have the prefix ${found.prefix}`);
+    owner.set(found.prefix, whose);
+    return found;
+  });
+}
 
 // Whether a bearer token is a JWT rather than a GitHub token (ghp_, ghs_,
 // github_pat_, gho_…), which never contain dots.
 export const isJwt = (token) => /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
 
 // The token's principal, or a 401 error saying why it was refused.
-export async function verify(token, { issuers = ISSUERS, now = Date.now() } = {}) {
+export async function verify(token, { issuers: trusted = ISSUERS, now = Date.now() } = {}) {
   const [h, p, s] = token.split(".");
   let header, claims;
   try {
@@ -79,7 +92,8 @@ export async function verify(token, { issuers = ISSUERS, now = Date.now() } = {}
     throw unauthorized("not a token");
   }
   if (header.alg !== "RS256") throw unauthorized("tokens must be RS256");
-  const issuer = Object.hasOwn(issuers, claims.iss) ? issuers[claims.iss] : null;
+  const named = trusted.filter((i) => i.issuer === claims.iss);
+  const issuer = named.find((i) => i.keys?.keys?.some((k) => k.kid === header.kid)) ?? named[0];
   if (!issuer) throw unauthorized("an issuer this service doesn't trust");
   const key = issuer.keys ? await pinnedKey(issuer.keys, header.kid) : await keyFor(issuer.jwks, header.kid, now);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64url(s), new TextEncoder().encode(`${h}.${p}`));
@@ -89,28 +103,14 @@ export async function verify(token, { issuers = ISSUERS, now = Date.now() } = {}
   const seconds = now / 1000;
   if (typeof claims.exp !== "number" || claims.exp + LEEWAY < seconds) throw unauthorized("an expired token");
   if (typeof claims.nbf === "number" && claims.nbf - LEEWAY > seconds) throw unauthorized("a token not valid yet");
-  const principal = issuer.principal(claims);
+  const principal = KINDS[issuer.kind](claims);
   if (!principal) throw unauthorized("a token that doesn't say who it is");
-  return principal;
+  return `${issuer.prefix}:${principal}`;
 }
 
-// Whether a principal is among a tenant's: "github:<repo>" allows any ref of
-// that repository, "github:<repo>@<ref>" only that ref. Repositories are
-// compared without case, as GitHub does; refs exactly. Every other principal
-// matches only itself: a Google account's address has an @ that is no ref.
+// Whether a principal is among a tenant's: each entry is one, word for word.
 export function allowed(principal, list = []) {
-  return list.some((entry) => {
-    if (entry === principal) return true;
-    if (!entry.startsWith("github:") || !principal.startsWith("github:")) return false;
-    const [name, ref] = split(entry);
-    const [pName, pRef] = split(principal);
-    return name.toLowerCase() === pName.toLowerCase() && (ref === undefined || ref === pRef);
-  });
-}
-
-function split(principal) {
-  const at = principal.indexOf("@");
-  return at < 0 ? [principal, undefined] : [principal.slice(0, at), principal.slice(at + 1)];
+  return list.includes(principal);
 }
 
 // Key sets, kept per isolate.
