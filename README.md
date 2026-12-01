@@ -178,6 +178,10 @@ name their addresses.
 `k8s:<namespace>/<account>` is a pod on the Sustenaut k3s server, by its
 projected service-account token (below).
 
+`team:<role>` is anyone who holds that storage role at auth.sustenaut.eu (below):
+`team:storage-corpus` writes `sources`, `facts` and `publications`,
+`team:storage-documents` writes `documents` and `publet-design`.
+
 A token is taken only if it is RS256, from a trusted issuer (`src/issuers.json`),
 signed by a key in that issuer's key set, for the audience `storage.sustenaut.eu`,
 and in date (a minute of clock skew allowed). The service fetches the key
@@ -208,9 +212,10 @@ principals that may start the clean-up (`clean`). Each issuer has
 
 | Key | What |
 |---|---|
-| `kind` | how its tokens name their principal: `github-actions`, `kubernetes` or `google` |
+| `kind` | how its tokens name their principal: `github-actions`, `kubernetes`, `google` or `keycloak` |
 | `prefix` | what its principals start with, such as `k8s`; no two clusters share one |
 | `issuer` | the name in its tokens' `iss` |
+| `client` | `keycloak` only: the client its tokens must be from (`azp`) |
 | `jwks` or `keys` or `pinned` | its keys: fetched from an address, written here, or kept in a file beside it (`src/k8s.json`) |
 
 Another cluster, such as a partner's, is one more entry with its own prefix
@@ -233,6 +238,19 @@ signed by one of Google's keys and be for this audience and in date. It must als
 its address is verified, and that address must be a service account's. Any Google
 account can ask for a token for this audience, so only the exact addresses in a
 tenant's lists count. A `gcp:` entry matches only itself, never by its part after `@`.
+
+### People
+
+Someone uploads from their own machine with a token from the team sign-in at
+auth.sustenaut.eu (the realm `team`), from its client `storage-cli`: an access token for
+the audience `storage.sustenaut.eu`, good for five minutes. It is taken only from that client
+(`azp`), as an access token (`typ` Bearer), with a verified email. Their principals are
+`team:<role>` for each role in its `access` claim, which holds their storage roles alone; a
+controller ticks those on auth's access page. A role taken away is gone when the token ends. What they upload, and a head they move, is
+recorded as by `team:<email>`. They can't set `for`.
+
+These replace the editors' GitHub tokens, which the tenants still take until each tool
+has been seen to use this.
 
 ### Pods on the k3s server
 

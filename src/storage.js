@@ -373,8 +373,8 @@ async function buffer(request, env, url, tenantId, tenant) {
   if (request.method === "DELETE") {
     const token = bearer(request);
     if (!isJwt(token)) throw status(401, "deleting takes an OpenID Connect token");
-    const principal = await verify(token);
-    if (!allowed(principal, tenant.delete)) throw status(403, `${principal} may not delete here`);
+    const { by, principals } = await verify(token);
+    if (!allowed(principals, tenant.delete)) throw status(403, `${by} may not delete here`);
     await env.STORAGE.delete(key);
     return new Response(null, { status: 204, headers });
   }
@@ -597,10 +597,10 @@ function packageUpload(name, subject) {
 async function writer(request, tenant) {
   const token = bearer(request);
   if (isJwt(token)) {
-    const principal = await verify(token);
-    if (!allowed(principal, tenant.write)) throw status(403, `${principal} may not write here`);
+    const { by, principals } = await verify(token);
+    if (!allowed(principals, tenant.write)) throw status(403, `${by} may not write here`);
     // A service on the server uploads for a person, as an app does: it may say whom ("for").
-    return { login: principal, app: principal.startsWith("k8s:") };
+    return { login: by, app: by.startsWith("k8s:") };
   }
   if ((tenant.private && !tenant.editors) || !tenant.repository) throw status(401, "this tenant takes OpenID Connect tokens only");
   return editor(request, tenant.repository);
@@ -616,16 +616,16 @@ async function reader(request, tenant) {
     await editor(request, tenant.repository);
     return;
   }
-  const principal = await verify(token);
-  if (!allowed(principal, [...(tenant.read || []), ...(tenant.write || [])])) throw status(403, `${principal} may not read here`);
+  const { by, principals } = await verify(token);
+  if (!allowed(principals, [...(tenant.read || []), ...(tenant.write || [])])) throw status(403, `${by} may not read here`);
 }
 
 // Who may start the clean-up: an OpenID Connect token's principal in issuers.json's "clean".
 async function cleaner(request) {
   const token = bearer(request);
   if (!isJwt(token)) throw status(401, "the clean-up takes an OpenID Connect token");
-  const principal = await verify(token);
-  if (!allowed(principal, CLEANERS)) throw status(403, `${principal} may not start the clean-up`);
+  const { by, principals } = await verify(token);
+  if (!allowed(principals, CLEANERS)) throw status(403, `${by} may not start the clean-up`);
 }
 
 function bearer(request) {

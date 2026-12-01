@@ -52,7 +52,10 @@
       "max_bytes": 26214400,
       "kept": true
     },
-    "heads": true
+    "heads": true,
+    "write": [
+      "team:storage-corpus"
+    ]
   },
   "facts": {
     "private": true,
@@ -67,7 +70,10 @@
       ],
       "max_bytes": 26214400,
       "kept": true
-    }
+    },
+    "write": [
+      "team:storage-corpus"
+    ]
   },
   "publications": {
     "private": true,
@@ -86,7 +92,10 @@
       "max_bytes": 104857600,
       "kept": true
     },
-    "heads": true
+    "heads": true,
+    "write": [
+      "team:storage-corpus"
+    ]
   },
   "pdc": {
     "write": [
@@ -401,7 +410,10 @@
       ],
       "max_bytes": 26214400,
       "kept": true
-    }
+    },
+    "write": [
+      "team:storage-documents"
+    ]
   },
   "publet-design": {
     "repository": "Sustenaut/publet",
@@ -412,6 +424,9 @@
       ],
       "max_bytes": 26214400,
       "kept": true
-    }
+    },
+    "write": [
+      "team:storage-documents"
+    ]
   }
 }
