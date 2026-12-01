@@ -39,6 +39,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     When tenants.json's "facts" is read
     Then the result's "private" is "true"
     And the result's "editors" is "true"
+    And the result's "write" is '["team:storage-corpus"]'
     And the result's "repository" is "Sustenaut/business-plan"
     And the result's "read" is '["github:Sustenaut/business-plan/.github/workflows/corpus-objects.yml@refs/heads/main"]'
     And the result's "files.types" is '["cbor"]'
@@ -53,7 +54,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     And the result does not include "read"
     And the result's "files" is '{"types": ["pdf", "txt"], "max_bytes": 26214400, "kept": true}'
     And the result does not include "public_types"
-    And the result does not include "write"
+    And the result's "write" is '["team:storage-documents"]'
     And the result does not include "in_use"
 
   Scenario: The publet-design tenant is public: Sustenaut/publet's editors upload its design renders, kept, never cleaned
@@ -61,13 +62,14 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     Then the result does not include "private"
     And the result's "repository" is "Sustenaut/publet"
     And the result's "files" is '{"types": ["pdf", "txt"], "max_bytes": 26214400, "kept": true}'
-    And the result does not include "write"
+    And the result's "write" is '["team:storage-documents"]'
     And the result does not include "in_use"
 
   Scenario: The sources tenant is private: the review pod reads it, its editors upload and move its heads, only raw papers are public, kept and never cleaned
     When tenants.json's "sources" is read
     Then the result's "private" is "true"
     And the result's "editors" is "true"
+    And the result's "write" is '["team:storage-corpus"]'
     And the result's "public_types" is '["pdf"]'
     And the result's "read" is '["k8s:review/app"]'
     And the result's "heads" is "true"
@@ -78,7 +80,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
   Scenario: The publications tenant is private: its editors write it, business-plan's publication workflow, pub-site's and estimate's deploys and the review pod read it, kept
     When tenants.json's "publications" is read
     Then the result's "private" is "true"
-    And the result does not include "write"
+    And the result's "write" is '["team:storage-corpus"]'
     And the result's "read" is '["github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main", "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main", "github:Sustenaut/estimate/.github/workflows/deploy.yml@refs/heads/main", "k8s:review/app"]'
     And the result's "heads" is "true"
     And the result's "files.types" is '["gz"]'

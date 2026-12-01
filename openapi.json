@@ -1254,7 +1254,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "An OpenID Connect token for the audience storage.sustenaut.eu: a GitHub Actions job's, a k3s pod's service-account token, or a Google service account's identity token (src/jwt.js). Its principal must be on the tenant's read, write or delete list"
+        "description": "An OpenID Connect token for the audience storage.sustenaut.eu: a GitHub Actions job's, a k3s pod's service-account token, a Google service account's identity token, or an access token of someone signed in at auth.sustenaut.eu with the client storage-cli (src/jwt.js). Its principal, or one of a person's, must be on the tenant's read, write or delete list"
       },
       "github": {
         "type": "http",

@@ -24,6 +24,13 @@
       "kind": "google",
       "prefix": "gcp",
       "jwks": "https://www.googleapis.com/oauth2/v3/certs"
+    },
+    {
+      "issuer": "https://auth.sustenaut.eu/realms/team",
+      "kind": "keycloak",
+      "prefix": "team",
+      "client": "storage-cli",
+      "jwks": "https://auth.sustenaut.eu/realms/team/protocol/openid-connect/certs"
     }
   ],
   "clean": ["github:Sustenaut/storage/.github/workflows/clean.yml@refs/heads/main"]

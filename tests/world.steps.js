@@ -10,7 +10,7 @@ import { verify } from "../src/jwt.js";
 import REAL_TENANTS from "../tenants.json" with { type: "json" };
 import { STEPS } from "@sustenaut/pubtest";
 import { sample } from "./support/samples.js";
-import { KEY_SETS, KEYS, actionsToken, claimValue, part, recipe, sign } from "./support/tokens.js";
+import { KEY_SETS, KEYS, actionsToken, claimValue, part, personToken, recipe, sign } from "./support/tokens.js";
 
 function scratch(world, name) {
   if (!world.pubtest.directory) throw new Error("a file of this suite's needs pubtest's scratch directory first");
@@ -92,6 +92,10 @@ Given("requests carry a GitHub Actions token for {string} at {string}", async fu
   this.pubtest.headers.authorization = `Bearer ${await actionsToken(repository, ref)}`;
 });
 
+Given("requests carry a team sign-in token for {string} with the roles {string}", async function (email, roles) {
+  this.pubtest.headers.authorization = `Bearer ${await personToken(email, JSON.parse(roles))}`;
+});
+
 Given("I have sent {string} to {string}, answered {int}", async function (method, at, wanted) {
   await sent(this, method, at, this.pubtest.headers, undefined, wanted);
 });
@@ -143,6 +147,7 @@ const [, , answers] = STEPS.find(([, expression]) => expression === "the {string
 const PUBLISHED = {
   "GitHub's OIDC issuer": ["GET /.well-known/jwks", KEY_SETS.github],
   Google: ["GET /oauth2/v3/certs", KEY_SETS.google],
+  "team sign-in": ["GET /realms/team/protocol/openid-connect/certs", KEY_SETS.team],
 };
 
 Given("the {string} service publishes its test keys", async function (name) {
@@ -197,6 +202,10 @@ Given("a pod token for the service account {string} of {string}", function (acco
 
 Given("a Google identity token for {string}", function (email) {
   making(this, recipe("google", email));
+});
+
+Given("a team sign-in token for {string} with the roles {string}", function (email, roles) {
+  making(this, recipe("person", email, JSON.parse(roles)));
 });
 
 Given("its claim {string} is {string}", function (claim, value) {

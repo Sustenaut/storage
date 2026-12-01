@@ -14,7 +14,13 @@
 //                   a Google service account, such as a Cloud Run service's,
 //                   from an identity token its metadata server gives
 //                   (format=full, so the token says its verified email)
+//   keycloak        team:<role>, one for each storage role the person holds
+//                   someone signed in to our sign-in with the issuer's client:
+//                   an access token (never an ID token) of that client, with
+//                   a verified email; its roles are its access claim's
 //
+// A file's "by" and a head's log name who it was: the principal, or a
+// person's email, after the issuer's prefix.
 // Each issuer's principals start with its prefix (github, k8s and gcp above).
 // A token must be RS256, for issuers.json's audience, from a trusted issuer,
 // signed by a key of that issuer's key set, and not expired or not yet
@@ -54,6 +60,12 @@ const KINDS = {
   // only ever its own verified address, and the tenants' lists say which accounts are ours.
   google: (c) => (c.email_verified === true && /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(c.email || "")
     ? c.email : null),
+  // A person: what they may do is what their roles may. A role has no @, so it is never an email.
+  keycloak: (c, { client }) => {
+    if (c.typ !== "Bearer" || c.azp !== client || c.email_verified !== true || !/^[^\s@]+@[^\s@]+$/.test(c.email || "")) return null;
+    const roles = Array.isArray(c.access) ? c.access.filter((r) => typeof r === "string" && /^[a-z][a-z0-9-]*$/.test(r)) : [];
+    return { by: c.email, roles };
+  },
 };
 
 const PINNED = { "k8s.json": { issuer: K8S.issuer, keys: K8S.jwks } };
@@ -69,6 +81,7 @@ export function issuers(list) {
     const found = { ...entry, ...(entry.pinned ? PINNED[entry.pinned] : {}) };
     if (!Object.hasOwn(KINDS, found.kind)) throw new Error(`issuers.json: no kind of issuer ${found.kind}`);
     if (!found.issuer || !found.prefix || !(found.jwks || found.keys)) throw new Error(`issuers.json: ${found.issuer ?? found.kind} needs an issuer, a prefix and keys`);
+    if (found.kind === "keycloak" && !found.client) throw new Error(`issuers.json: ${found.issuer} needs the client its tokens are from`);
     // Two names of one fetched key set are one issuer's; two pinned sets are two clusters.
     const whose = found.jwks ?? found.keys;
     if (owner.has(found.prefix) && owner.get(found.prefix) !== whose) throw new Error(`issuers.json: two issuers have the prefix ${found.prefix}`);
@@ -81,7 +94,8 @@ export function issuers(list) {
 // github_pat_, gho_…), which never contain dots.
 export const isJwt = (token) => /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
 
-// The token's principal, or a 401 error saying why it was refused.
+// Who the token's is, or a 401 error saying why it was refused: "by", their name in what is
+// kept, and the principals they are, which a tenant's lists are matched against.
 export async function verify(token, { issuers: trusted = ISSUERS, now = Date.now() } = {}) {
   const [h, p, s] = token.split(".");
   let header, claims;
@@ -103,14 +117,15 @@ export async function verify(token, { issuers: trusted = ISSUERS, now = Date.now
   const seconds = now / 1000;
   if (typeof claims.exp !== "number" || claims.exp + LEEWAY < seconds) throw unauthorized("an expired token");
   if (typeof claims.nbf === "number" && claims.nbf - LEEWAY > seconds) throw unauthorized("a token not valid yet");
-  const principal = KINDS[issuer.kind](claims);
-  if (!principal) throw unauthorized("a token that doesn't say who it is");
-  return `${issuer.prefix}:${principal}`;
+  const found = KINDS[issuer.kind](claims, issuer);
+  if (!found) throw unauthorized("a token that doesn't say who it is");
+  const { by, roles } = typeof found === "string" ? { by: found, roles: [found] } : found;
+  return { by: `${issuer.prefix}:${by}`, principals: roles.map((r) => `${issuer.prefix}:${r}`) };
 }
 
-// Whether a principal is among a tenant's: each entry is one, word for word.
-export function allowed(principal, list = []) {
-  return list.includes(principal);
+// Whether any of the principals is among a tenant's: each entry is one, word for word.
+export function allowed(principals, list = []) {
+  return principals.some((p) => list.includes(p));
 }
 
 // Key sets, kept per isolate.

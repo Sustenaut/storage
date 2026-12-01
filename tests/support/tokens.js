@@ -6,15 +6,17 @@ import { AUDIENCE, ISSUERS } from "../../src/jwt.js";
 export const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
 export const K8S_ISSUER = "https://kubernetes.default.svc.cluster.local";
 export const GOOGLE_ISSUER = "https://accounts.google.com";
+export const TEAM_ISSUER = "https://auth.sustenaut.eu/realms/team";
 const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
 const made = () => crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
-export const KEYS = { github: await made(), k8s: await made(), google: await made(), partner: await made(), other: await made() };
+export const KEYS = { github: await made(), k8s: await made(), google: await made(), partner: await made(), team: await made(), other: await made() };
 const jwk = async (key, kid, extra = {}) => ({ ...(await crypto.subtle.exportKey("jwk", key.publicKey)), kid, use: "sig", ...extra });
 
-/** The key sets the issuers publish: GitHub's and Google's are fetched. */
+/** The key sets the issuers publish: GitHub's, Google's and the team sign-in's are fetched. */
 export const KEY_SETS = {
   github: { keys: [await jwk(KEYS.github, "k1")] },
   google: { keys: [await jwk(KEYS.google, "g1", { alg: "RS256" })] },
+  team: { keys: [await jwk(KEYS.team, "t1", { alg: "RS256" }), await jwk(KEYS.other, "enc1", { use: "enc", alg: "RSA-OAEP" })] },
 };
 
 /** The issuers as src/jwt.js knows them, but with the k3s server's key the tests' own. */
@@ -60,6 +62,13 @@ export function recipe(kind, ...args) {
       },
     };
   }
+  if (kind === "person") {
+    const [email, roles] = args;
+    return {
+      header: { alg: "RS256", typ: "JWT", kid: "t1" }, key: KEYS.team,
+      claims: { iss: TEAM_ISSUER, aud: AUDIENCE, typ: "Bearer", azp: "storage-cli", sub: "u-1", email, email_verified: true, access: roles, iat: now(), exp: now() + 300 },
+    };
+  }
   const [email] = args;
   return {
     header: { alg: "RS256", typ: "JWT", kid: "g1" }, key: KEYS.google,
@@ -75,6 +84,9 @@ export async function sign({ header, claims, key }) {
   const s = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key.privateKey, new TextEncoder().encode(`${h}.${p}`));
   return `${h}.${p}.${b64url(new Uint8Array(s))}`;
 }
+
+/** A person's token from the team sign-in, with these roles. */
+export const personToken = (email, roles) => sign(recipe("person", email, roles));
 
 export const part = (object) => b64url(JSON.stringify(object));
 

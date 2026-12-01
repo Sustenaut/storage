@@ -6,6 +6,7 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
   Background:
     Given the "GitHub's OIDC issuer" service publishes its test keys
     And the "Google" service publishes its test keys
+    And the "team sign-in" service publishes its test keys
 
   Scenario: A GitHub Actions token names its workflow and ref
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
@@ -283,12 +284,80 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
       | gcp:plan@someone-else.iam.gserviceaccount.com | ["gcp:plan"]                                | false   |
       | k8s:opportunity/app@x                      | ["k8s:opportunity/app"]                        | false   |
 
+  # Someone's token from the team sign-in (auth.sustenaut.eu's client storage-cli).
+
+  Scenario Outline: A person is their storage roles, known by their email: <roles>
+    Given a team sign-in token for "ann@example.org" with the roles '<roles>'
+    When the token is verified
+    Then the result is:
+      """
+      {"by": "team:ann@example.org", "principals": <principals>}
+      """
+
+    Examples:
+      | roles                                   | principals                                        |
+      | ["storage-corpus"]                      | ["team:storage-corpus"]                           |
+      | ["storage-corpus", "storage-documents"] | ["team:storage-corpus", "team:storage-documents"] |
+      | []                                      | []                                                |
+      | "storage-corpus"                        | []                                                |
+      | ["storage-corpus", "a@b.example", 7]    | ["team:storage-corpus"]                           |
+
+  Scenario Outline: A person's token is refused unless it is an access token of the storage client, for storage, with a verified email: its <claim> is <value>
+    Given a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
+    And its claim "<claim>" is '<value>'
+    When the token is verified
+    Then it is refused, saying "<says>"
+    And the refusal's "status" is "401"
+
+    Examples:
+      | claim          | value                                | says                                          |
+      | azp            | sustenaut.eu                         | refused: a token that doesn't say who it is   |
+      | typ            | ID                                   | refused: a token that doesn't say who it is   |
+      | email_verified | false                                | refused: a token that doesn't say who it is   |
+      | email_verified | "true"                               | refused: a token that doesn't say who it is   |
+      | email          | ann                                  | refused: a token that doesn't say who it is   |
+      | aud            | sustenaut.eu                         | refused: a token for another audience         |
+      | exp            | now - 120                            | refused: an expired token                     |
+      | iss            | https://auth.sustenaut.eu/realms/family | refused: an issuer this service doesn't trust |
+
+  Scenario Outline: A person's token without its <claim> gives them nothing
+    Given a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
+    And it has no claim "<claim>"
+    When the token is verified
+    Then it is refused, saying "refused: a token that doesn't say who it is"
+
+    Examples:
+      | claim          |
+      | azp            |
+      | typ            |
+      | email          |
+      | email_verified |
+
+  Scenario: A person's token without roles names them, with none
+    Given a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
+    And it has no claim "access"
+    When the token is verified
+    Then the result's "principals" is "[]"
+
+  Scenario Outline: A person's token not signed by the team sign-in is refused: <how>
+    Given a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
+    And <how>
+    When the token is verified
+    Then it is refused, saying "<says>"
+
+    Examples:
+      | how                                              | says                                     |
+      | it is signed with another key                    | refused: a bad signature                 |
+      | it is signed with the key of GitHub's OIDC issuer | refused: a bad signature                |
+      | its header's "alg" is "HS512"                    | refused: tokens must be RS256            |
+      | its header's "kid" is "enc1"                     | refused: a key this service doesn't know |
+
   # Who is trusted is configuration: src/issuers.json.
 
-  Scenario: The issuers trusted are GitHub Actions, the k3s server and Google, and only the clean workflow may start the clean-up
+  Scenario: The issuers trusted are GitHub Actions, the k3s server, Google and the team sign-in, and only the clean workflow may start the clean-up
     When src/issuers.json is read
     Then the result's "audience" is "storage.sustenaut.eu"
-    And the result's "prefixes" is '["github", "k8s", "gcp", "gcp"]'
+    And the result's "prefixes" is '["github", "k8s", "gcp", "gcp", "team"]'
     And the result's "clean" is '["github:Sustenaut/storage/.github/workflows/clean.yml@refs/heads/main"]'
 
   Scenario: Two clusters of one issuer name are told apart by their keys, each with its own prefix
@@ -321,4 +390,5 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
       | a kind isn't known             | [{"issuer": "https://a.example", "kind": "saml", "prefix": "a", "jwks": "https://a.example/keys"}]                                                        | no kind of issuer saml        |
       | one has no keys                | [{"issuer": "https://a.example", "kind": "google", "prefix": "a"}]                                                                                        | needs an issuer, a prefix and keys |
       | one has no prefix              | [{"issuer": "https://a.example", "kind": "google", "jwks": "https://a.example/keys"}]                                                                     | needs an issuer, a prefix and keys |
+      | a sign-in names no client      | [{"issuer": "https://a.example", "kind": "keycloak", "prefix": "a", "jwks": "https://a.example/keys"}]                                                     | needs the client its tokens are from |
       | two of them share a prefix     | [{"kind": "kubernetes", "prefix": "k8s", "pinned": "k8s.json"}, {"issuer": "x", "kind": "kubernetes", "prefix": "k8s", "keys": {"keys": []}}]              | two issuers have the prefix k8s |

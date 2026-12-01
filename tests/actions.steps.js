@@ -5,7 +5,7 @@
 import { When } from "@cucumber/cucumber";
 import { readFile } from "node:fs/promises";
 import { clean, jpegSize, byVersion } from "../src/storage.js";
-import { verify, allowed, isJwt, issuers } from "../src/jwt.js";
+import { verify as whose, allowed, isJwt, issuers } from "../src/jwt.js";
 import { POLICIES } from "@sustenaut/integrations/caller.js";
 import REAL_TENANTS from "../tenants.json" with { type: "json" };
 import SPEC from "../openapi.json" with { type: "json" };
@@ -37,6 +37,12 @@ When("the versions {string} are put in release order", function (list) {
 When("{string} and {string} are compared in release order", function (a, b) {
   return this.attempt(() => byVersion(a, b));
 });
+
+// A token's principal; a person's, whose principals are their roles, as a whole.
+async function verify(token, options) {
+  const who = await whose(token, options);
+  return who.principals.length === 1 && who.principals[0] === who.by ? who.by : who;
+}
 
 When("the token is verified", async function () {
   const token = await this.token();
@@ -81,11 +87,11 @@ When("the GitHub principals listed are looked up", function () {
 });
 
 When("{string} is matched against the list {string}", function (principal, list) {
-  return this.attempt(() => allowed(principal, JSON.parse(list)));
+  return this.attempt(() => allowed([principal], JSON.parse(list)));
 });
 
 When("{string} is matched against no list", function (principal) {
-  return this.attempt(() => allowed(principal, undefined));
+  return this.attempt(() => allowed([principal], undefined));
 });
 
 When("{string} is taken for a JWT or not", function (token) {
