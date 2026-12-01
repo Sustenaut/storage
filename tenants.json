@@ -9,11 +9,9 @@
   },
   "opportunity": {
     "private": true,
-    "editors": true,
     "read": [
       "k8s:opportunity/app"
     ],
-    "repository": "Sustenaut/business-plan",
     "write": [
       "k8s:opportunity/app"
     ],

@@ -4,14 +4,14 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     When tenants.json's "opportunity" is read
     Then the result's "private" is "true"
     And the result's "read" is '["k8s:opportunity/app"]'
-    And the result's "repository" is "Sustenaut/business-plan"
     And the result's "origins" is '["https://opportunity.sustenaut.eu"]'
     And the result's "files.types" is '["pdf", "pptx", "docx", "png", "jpg", "svg", "csv", "xlsx"]'
 
-  Scenario: The opportunity tenant takes the opportunity app's pod token, and editors' GitHub tokens still work
+  Scenario: The opportunity tenant is written by the opportunity app's pod alone: no GitHub token reads or writes it
     When tenants.json's "opportunity" is read
     Then the result's "write" is '["k8s:opportunity/app"]'
-    And the result's "repository" is "Sustenaut/business-plan"
+    And the result does not include "editors"
+    And the result does not include "repository"
 
   Scenario Outline: The opportunity tenant's write list takes the opportunity app's account and no other: <principal>
     When "<principal>" is matched against the list '["k8s:opportunity/app"]'
