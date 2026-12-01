@@ -167,7 +167,7 @@ the tests fail on one that names a repository alone. Renaming a workflow that us
 storage takes changing its entry here first. Personal tokens and GitHub App tokens are not taken by a private tenant,
 and it needs no `repository`, unless it says `"editors": true`: then a GitHub
 token that may push to its `repository` may read and write it too, checked
-with GitHub (and kept a minute, as above). `sources`, `facts`, `publications`, `documents` and `opportunity` do, because people upload
+with GitHub (and kept a minute, as above). `sources`, `facts`, `publications` and `documents` do, because people upload
 from their own machines (`make sources-upload` and the like), where no workflow
 token exists. Nothing is public until an explicit publishing step puts it
 somewhere public, with one exception: `"public_types"` lists file types of a
