@@ -15,16 +15,16 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
     And the "GitHub's OIDC issuer" service publishes its test keys
     And the tenant "snaps" is:
       """
-      {"private": true, "heads": true, "read": ["github:Sustenaut/reader"],
-       "write": ["github:Sustenaut/release-controlplane@refs/heads/main"], "files": {"types": ["json"], "kept": true}}
+      {"private": true, "heads": true, "read": ["github:Sustenaut/reader/.github/workflows/deploy.yml@refs/heads/main"],
+       "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"], "kept": true}}
       """
     And the tenant "noheads" is:
       """
-      {"private": true, "read": [], "write": ["github:Sustenaut/release-controlplane@refs/heads/main"], "files": {"types": ["json"], "kept": true}}
+      {"private": true, "read": [], "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"], "kept": true}}
       """
     And the tenant "open" is:
       """
-      {"repository": "o/r", "heads": true, "write": ["github:Sustenaut/release-controlplane@refs/heads/main"], "files": {"types": ["json"]}}
+      {"repository": "o/r", "heads": true, "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"]}}
       """
     And the bucket already holds:
       | key                                                                          | content          |
@@ -46,7 +46,7 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
       """
       {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862",
        "key": "snaps/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/board.json",
-       "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"}
+       "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"}
       """
 
   Scenario: A head serves the file it points at, with its hash as the ETag, uncached
@@ -193,9 +193,9 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
     And the answer is the JSON:
       """
       {"name": "board", "log": [
-        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:02:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"},
-        {"hash": "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3", "time": "2026-10-30T10:01:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"},
-        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"}
+        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:02:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"},
+        {"hash": "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3", "time": "2026-10-30T10:01:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"},
+        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"}
       ]}
       """
 
@@ -223,7 +223,7 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
     Then the answer is the JSON:
       """
       {"name": "board", "log": [
-        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"}
+        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"}
       ]}
       """
 
@@ -240,8 +240,8 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
     Then the answer is the JSON:
       """
       {"name": "board", "log": [
-        {"hash": "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"},
-        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"}
+        {"hash": "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"},
+        {"hash": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"}
       ]}
       """
 
@@ -264,7 +264,7 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
     Then the answer is the JSON:
       """
       {"name": "board", "log": [
-        {"hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane@refs/heads/main"}
+        {"hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a", "time": "2026-10-30T10:00:00.000Z", "principal": "github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"}
       ]}
       """
 

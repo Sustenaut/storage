@@ -18,6 +18,7 @@ Feature: Photos: an editor's uploads, named by their content and served for good
     And GitHub lets the token push to "schryer/visit-ee"
     And GitHub knows the token as "schryer"
     And requests come from "https://temp.schryer.eu"
+    And the "GitHub's OIDC issuer" service publishes its test keys
 
   Scenario: An editor's upload is stored and named by its largest JPEG's content
     Given requests carry the header "Authorization" set to "Bearer good"
@@ -165,12 +166,37 @@ Feature: Photos: an editor's uploads, named by their content and served for good
       """
       {"photos": [], "files": []}
       """
+    And requests carry a GitHub Actions token for "Sustenaut/storage/.github/workflows/clean.yml" at "refs/heads/main"
     When I send "POST" to "/_clean"
     Then the answer is 200
     And the answer is the JSON:
       """
       {"visit-ee": {"deleted": []}, "opportunity": {"deleted": []}}
       """
+
+  Scenario: The clean-up is refused without a token
+    When I send "POST" to "/_clean"
+    Then the answer is 401
+    And the bucket was never listed
+
+  Scenario: The clean-up takes no GitHub token
+    Given requests carry the header "Authorization" set to "Bearer good"
+    When I send "POST" to "/_clean"
+    Then the answer is 401
+    And the bucket was never listed
+
+  Scenario Outline: The clean-up is refused to any other workflow or ref: <workflow> at <ref>
+    Given requests carry a GitHub Actions token for "<workflow>" at "<ref>"
+    When I send "POST" to "/_clean"
+    Then the answer is 403
+    And the answer includes "may not start the clean-up"
+    And the bucket was never listed
+
+    Examples:
+      | workflow                                       | ref             |
+      | Sustenaut/storage/.github/workflows/mirror.yml | refs/heads/main |
+      | Sustenaut/storage/.github/workflows/clean.yml  | refs/heads/x    |
+      | Sustenaut/pub-site                             | refs/heads/main |
 
   Scenario: The clean-up runs once a day however often it is called
     Given the "temp.schryer.eu" service answers "GET /photos.json" with 200 and:
@@ -181,6 +207,7 @@ Feature: Photos: an editor's uploads, named by their content and served for good
       """
       {"photos": [], "files": []}
       """
+    And requests carry a GitHub Actions token for "Sustenaut/storage/.github/workflows/clean.yml" at "refs/heads/main"
     And I have sent "POST" to "/_clean", answered 200
     When I send "POST" to "/_clean"
     Then the answer is 429

@@ -219,6 +219,10 @@ Given("it is signed with the key of GitHub's OIDC issuer", function () {
   this.made.key = KEYS.github;
 });
 
+Given("it is signed with the key of the partner's cluster", function () {
+  this.made.key = KEYS.partner;
+});
+
 Given("the token {string}", function (token) {
   making(this, token);
 });

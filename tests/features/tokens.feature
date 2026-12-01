@@ -7,10 +7,10 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
     Given the "GitHub's OIDC issuer" service publishes its test keys
     And the "Google" service publishes its test keys
 
-  Scenario: A GitHub Actions token names its repository and ref
+  Scenario: A GitHub Actions token names its workflow and ref
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
     When the token is verified
-    Then the result is "github:Sustenaut/business-plan@refs/heads/main"
+    Then the result is "github:Sustenaut/business-plan/.github/workflows/deploy.yml@refs/heads/main"
 
   Scenario Outline: A GitHub Actions token is refused unless for this audience, in date and from a trusted issuer: its <claim> is <value>
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
@@ -39,6 +39,21 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
       | aud        | refused: a token for another audience    |
       | exp        | refused: an expired token                |
       | repository | refused: a token that doesn't say who it is |
+      | ref        | refused: a token that doesn't say who it is |
+      | workflow_ref | refused: a token that doesn't say who it is |
+
+  Scenario Outline: A GitHub Actions token whose workflow is not its repository's, at its ref, is refused: <workflow>
+    Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
+    And its claim "workflow_ref" is "<workflow>"
+    When the token is verified
+    Then it is refused, saying "refused: a token that doesn't say who it is"
+
+    Examples:
+      | workflow                                                                |
+      | Sustenaut/other/.github/workflows/deploy.yml@refs/heads/main            |
+      | Sustenaut/business-plan/.github/workflows/deploy.yml@refs/heads/feature |
+      | Sustenaut/business-plan/deploy.yml@refs/heads/main                      |
+      | 7                                                                       |
 
   Scenario Outline: A token is refused unless RS256 and signed by a key of its issuer's: its header's <name> is <value>
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
@@ -87,19 +102,19 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
     And its claim "exp" is "now - 30"
     When the token is verified
-    Then the result is "github:Sustenaut/business-plan@refs/heads/main"
+    Then the result is "github:Sustenaut/business-plan/.github/workflows/deploy.yml@refs/heads/main"
 
   Scenario: An audience list is taken when it includes this service
     Given a GitHub Actions token for "Sustenaut/pub-site" at "refs/heads/main"
     And its claim "aud" is '["other", "storage.sustenaut.eu"]'
     When the token is verified
-    Then the result is "github:Sustenaut/pub-site@refs/heads/main"
+    Then the result is "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"
 
   Scenario: The issuer's keys are fetched once
     Given a GitHub Actions token for "Sustenaut/pub-site" at "refs/heads/main"
     When the token is verified
     And the token is verified again
-    Then the result is "github:Sustenaut/pub-site@refs/heads/main"
+    Then the result is "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"
     And the "GitHub's OIDC issuer" service was asked "GET /.well-known/jwks" 1 times
 
   Scenario: A key the set lacks doesn't ask for the keys again within a minute
@@ -125,21 +140,23 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
     Then it is refused, saying "refused: an expired token"
     And the "GitHub's OIDC issuer" service was asked "GET /.well-known/jwks" 2 times
 
-  Scenario Outline: A principal matches a list entry by repository without case, and by ref when the entry names one: <list>
-    When "github:Sustenaut/pub-site@refs/heads/main" is matched against the list '<list>'
+  Scenario Outline: A principal matches only itself in a list, word for word: <list>
+    When "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main" is matched against the list '<list>'
     Then the result is "<matches>"
 
     Examples:
-      | list                                          | matches |
-      | ["github:Sustenaut/pub-site"]                 | true    |
-      | ["github:sustenaut/PUB-SITE@refs/heads/main"] | true    |
-      | ["github:Sustenaut/pub-site@refs/heads/Main"] | false   |
-      | ["github:Sustenaut/pub"]                      | false   |
-      | ["auth:Sustenaut/pub-site"]                   | false   |
-      | []                                            | false   |
+      | list                                                                              | matches |
+      | ["github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"]        | true    |
+      | ["github:Sustenaut/pub-site/.github/workflows/deploy.yml"]                        | false   |
+      | ["github:Sustenaut/pub-site@refs/heads/main"]                                     | false   |
+      | ["github:Sustenaut/pub-site"]                                                     | false   |
+      | ["github:sustenaut/PUB-SITE/.github/workflows/deploy.yml@refs/heads/main"]        | false   |
+      | ["github:Sustenaut/pub-site/.github/workflows/other.yml@refs/heads/main"]         | false   |
+      | ["auth:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"]          | false   |
+      | []                                                                                | false   |
 
   Scenario: A principal matches no list when there is none
-    When "github:Sustenaut/pub-site@refs/heads/main" is matched against no list
+    When "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main" is matched against no list
     Then the result is "false"
 
   Scenario Outline: GitHub tokens aren't taken for JWTs: <token>
@@ -265,3 +282,43 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
       | gcp:plan@sustenaut.iam.gserviceaccount.com | ["github:Sustenaut/business-plan"]             | false   |
       | gcp:plan@someone-else.iam.gserviceaccount.com | ["gcp:plan"]                                | false   |
       | k8s:opportunity/app@x                      | ["k8s:opportunity/app"]                        | false   |
+
+  # Who is trusted is configuration: src/issuers.json.
+
+  Scenario: The issuers trusted are GitHub Actions, the k3s server and Google, and only the clean workflow may start the clean-up
+    When src/issuers.json is read
+    Then the result's "audience" is "storage.sustenaut.eu"
+    And the result's "prefixes" is '["github", "k8s", "gcp", "gcp"]'
+    And the result's "clean" is '["github:Sustenaut/storage/.github/workflows/clean.yml@refs/heads/main"]'
+
+  Scenario: Two clusters of one issuer name are told apart by their keys, each with its own prefix
+    Given a pod token for the service account "app" of "opportunity"
+    And its header's "kid" is "partner1"
+    And it is signed with the key of the partner's cluster
+    When the token is verified where a partner's cluster is trusted too
+    Then the result is "k8s-partner:opportunity/app"
+
+  Scenario: The first cluster's tokens stay its own where another is trusted too
+    Given a pod token for the service account "app" of "opportunity"
+    When the token is verified where a partner's cluster is trusted too
+    Then the result is "k8s:opportunity/app"
+
+  Scenario: A partner's cluster can't sign as ours
+    Given a pod token for the service account "app" of "opportunity"
+    And it is signed with the key of the partner's cluster
+    When the token is verified where a partner's cluster is trusted too
+    Then it is refused, saying "refused: a bad signature"
+
+  Scenario Outline: A list of issuers is refused when <problem>
+    When the issuers are:
+      """
+      <issuers>
+      """
+    Then it is refused, saying "<says>"
+
+    Examples:
+      | problem                        | issuers                                                                                                                                                  | says                          |
+      | a kind isn't known             | [{"issuer": "https://a.example", "kind": "saml", "prefix": "a", "jwks": "https://a.example/keys"}]                                                        | no kind of issuer saml        |
+      | one has no keys                | [{"issuer": "https://a.example", "kind": "google", "prefix": "a"}]                                                                                        | needs an issuer, a prefix and keys |
+      | one has no prefix              | [{"issuer": "https://a.example", "kind": "google", "jwks": "https://a.example/keys"}]                                                                     | needs an issuer, a prefix and keys |
+      | two of them share a prefix     | [{"kind": "kubernetes", "prefix": "k8s", "pinned": "k8s.json"}, {"issuer": "x", "kind": "kubernetes", "prefix": "k8s", "keys": {"keys": []}}]              | two issuers have the prefix k8s |

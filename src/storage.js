@@ -51,9 +51,10 @@
 //
 // The clean-up deletes a tenant's photos and files that its site no longer
 // uses (its in_use list) once they are GRACE_DAYS old, so a photo waiting in an open
-// pull request survives. .github/workflows/clean.yml calls it nightly. It
-// needs no secret: it only does what the sites' own public lists say, and
-// runs at most once in CLEAN_EVERY_HOURS however often it is called. Kept
+// pull request survives. .github/workflows/clean.yml calls it nightly, with its
+// OpenID Connect token: only the principals in issuers.json's "clean" may. It only
+// does what the sites' own public lists say, and runs at most once in
+// CLEAN_EVERY_HOURS however often it is called. Kept
 // files (client documents that went out) are never deleted, a tenant
 // whose list has no "files" key never has files deleted, and a tenant
 // without an in_use list has nothing deleted.
@@ -103,7 +104,7 @@
 // answer and without a call record (notify.js), so it reads that file without listing.
 
 import { Caller, CallLogSink, Unavailable } from "@sustenaut/integrations/caller.js";
-import { isJwt, verify, allowed } from "./jwt.js";
+import { CLEANERS, isJwt, verify, allowed } from "./jwt.js";
 import { notify } from "./notify.js";
 import TENANTS from "../tenants.json" with { type: "json" };
 
@@ -213,6 +214,7 @@ async function answer(request, env, tenants) {
   try {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method === "POST" && url.pathname === "/_clean") {
+      await cleaner(request);
       const now = Date.now();
       const last = await env.STORAGE.get(LAST_CLEAN);
       if (last && now - Number(await last.text()) < CLEAN_EVERY_HOURS * 3600e3) throw status(429, "cleaned recently");
@@ -616,6 +618,14 @@ async function reader(request, tenant) {
   }
   const principal = await verify(token);
   if (!allowed(principal, [...(tenant.read || []), ...(tenant.write || [])])) throw status(403, `${principal} may not read here`);
+}
+
+// Who may start the clean-up: an OpenID Connect token's principal in issuers.json's "clean".
+async function cleaner(request) {
+  const token = bearer(request);
+  if (!isJwt(token)) throw status(401, "the clean-up takes an OpenID Connect token");
+  const principal = await verify(token);
+  if (!allowed(principal, CLEANERS)) throw status(403, `${principal} may not start the clean-up`);
 }
 
 function bearer(request) {

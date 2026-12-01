@@ -32,11 +32,12 @@
     {
       "plugin": "github.actions-oidc",
       "paths": [
+        ".github/workflows/clean.yml",
         ".github/workflows/mirror.yml",
         "mirror/pypi.sh",
         "mirror/terraform.sh",
         "mirror/wheels.sh",
-        "src/jwt.js"
+        "src/issuers.json"
       ],
       "mode": "required"
     },
@@ -63,7 +64,7 @@
     {
       "plugin": "google.cloud",
       "paths": [
-        "src/jwt.js"
+        "src/issuers.json"
       ],
       "mode": "advisory"
     },

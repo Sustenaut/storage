@@ -8,7 +8,7 @@ export const K8S_ISSUER = "https://kubernetes.default.svc.cluster.local";
 export const GOOGLE_ISSUER = "https://accounts.google.com";
 const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
 const made = () => crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
-export const KEYS = { github: await made(), k8s: await made(), google: await made(), other: await made() };
+export const KEYS = { github: await made(), k8s: await made(), google: await made(), partner: await made(), other: await made() };
 const jwk = async (key, kid, extra = {}) => ({ ...(await crypto.subtle.exportKey("jwk", key.publicKey)), kid, use: "sig", ...extra });
 
 /** The key sets the issuers publish: GitHub's and Google's are fetched. */
@@ -18,9 +18,11 @@ export const KEY_SETS = {
 };
 
 /** The issuers as src/jwt.js knows them, but with the k3s server's key the tests' own. */
-export const PINNED = {
-  [K8S_ISSUER]: { ...ISSUERS[K8S_ISSUER], keys: { keys: [await jwk(KEYS.k8s, "k8s1")] } },
-};
+const keys = { keys: [await jwk(KEYS.k8s, "k8s1")] };
+export const PINNED = ISSUERS.map((i) => (i.kind === "kubernetes" ? { ...i, keys } : i));
+
+/** The same, and a partner's cluster, which has the same issuer name but a key and a prefix of its own. */
+export const TWO_CLUSTERS = [...PINNED, { issuer: K8S_ISSUER, kind: "kubernetes", prefix: "k8s-partner", keys: { keys: [await jwk(KEYS.partner, "partner1")] } }];
 
 const b64url = (data) => Buffer.from(data).toString("base64url");
 const now = () => Math.floor(Date.now() / 1000);
@@ -40,10 +42,12 @@ export function claimValue(text) {
 /** What a token is made of, before it is signed: an issuer's usual claims. */
 export function recipe(kind, ...args) {
   if (kind === "github") {
-    const [repository, ref] = args;
+    const [name, ref] = args; // a repository (its deploy.yml's run), or a workflow's path
+    const repository = name.split("/").slice(0, 2).join("/");
+    const workflow = name === repository ? `${name}/.github/workflows/deploy.yml` : name;
     return {
       header: { alg: "RS256", typ: "JWT", kid: "k1" }, key: KEYS.github,
-      claims: { iss: GITHUB_ISSUER, aud: AUDIENCE, repository, ref, iat: now(), nbf: now() - 5, exp: now() + 300 },
+      claims: { iss: GITHUB_ISSUER, aud: AUDIENCE, repository, ref, workflow_ref: `${workflow}@${ref}`, iat: now(), nbf: now() - 5, exp: now() + 300 },
     };
   }
   if (kind === "pod") {
@@ -74,5 +78,5 @@ export async function sign({ header, claims, key }) {
 
 export const part = (object) => b64url(JSON.stringify(object));
 
-/** A GitHub Actions token for a repository at a ref. */
+/** A GitHub Actions token for a repository (its deploy.yml), or a workflow, at a ref. */
 export const actionsToken = (repository, ref = "refs/heads/main") => sign(recipe("github", repository, ref));

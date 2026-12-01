@@ -9,11 +9,11 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the "GitHub's OIDC issuer" service publishes its test keys
     And the tenant "publications" as tenants.json has it, but with:
       """
-      {"editors": false}
+      {"editors": false, "write": ["github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main"]}
       """
     And the tenant "photos" is:
       """
-      {"repository": "schryer/visit-ee", "origins": [], "write": ["github:schryer/visit-ee@refs/heads/main"], "files": {"types": ["pdf"]}}
+      {"repository": "schryer/visit-ee", "origins": [], "write": ["github:schryer/visit-ee/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["pdf"]}}
       """
     And the tenant "plain" is:
       """
@@ -24,7 +24,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And GitHub knows the token as "schryer"
 
   Scenario: A workflow's token writes a private file, kept, recorded as by its principal
-    Given requests carry a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
+    Given requests carry a GitHub Actions token for "Sustenaut/business-plan/.github/workflows/publication.yml" at "refs/heads/main"
     And the form "publication" holding:
       | field | file                          | content |
       | file  | publication-0-objects.tar.gz | the bytes 1f 8b 08 00 00 00 00 00 00 03 01 02 03 |
@@ -32,13 +32,13 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     Then the answer is 200
     And the answer includes '"url":"/publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz"'
     And the answer includes '"kept":true'
-    And the bucket's "publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz" has the metadata "by" set to "github:Sustenaut/business-plan@refs/heads/main"
+    And the bucket's "publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz" has the metadata "by" set to "github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main"
 
   Scenario Outline: A reader gets a private file, never cached or shared: <method>
     Given the bucket already holds:
       | key                                                                                             | content |
       | publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz | the bytes 1f 8b 08 00 00 00 00 00 00 03 01 02 03 |
-    And requests carry a GitHub Actions token for "Sustenaut/pub-site" at "refs/pull/3/merge"
+    And requests carry a GitHub Actions token for "Sustenaut/pub-site" at "refs/heads/main"
     When I send "<method>" to "/publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz"
     Then the answer is 200
     And the answer's "Content-Type" is "application/gzip"
@@ -57,7 +57,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     Given the bucket already holds:
       | key                                                                                             | content |
       | publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz | the bytes 1f 8b 08 00 00 00 00 00 00 03 01 02 03 |
-    And requests carry a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
+    And requests carry a GitHub Actions token for "Sustenaut/business-plan/.github/workflows/publication.yml" at "refs/heads/main"
     When I GET "/publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/publication-0-objects.tar.gz"
     Then the answer is 200
     And the Cache API was never asked
@@ -87,13 +87,24 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the answer includes "may not read here"
 
     Examples:
-      | repository              |
-      | schryer/visit-ee        |
-      | Sustenaut/pub-site-fork |
+      | repository                                |
+      | schryer/visit-ee                          |
+      | Sustenaut/pub-site-fork                   |
+      | Sustenaut/pub-site/.github/workflows/x.yml |
 
   Scenario: No token learns nothing, even of what isn't there
     When I GET "/publications/f/0000000000000000000000000000000000000000000000000000000000000000/x.tar.gz"
     Then the answer is 401
+
+  Scenario Outline: A private file is refused to its reader's workflow at another ref: <ref>
+    Given requests carry a GitHub Actions token for "Sustenaut/pub-site" at "<ref>"
+    When I GET "/publications/f/0000000000000000000000000000000000000000000000000000000000000000/x.tar.gz"
+    Then the answer is 403
+
+    Examples:
+      | ref               |
+      | refs/heads/x      |
+      | refs/pull/3/merge |
 
   Scenario: A reader learns what isn't there
     Given requests carry a GitHub Actions token for "Sustenaut/pub-site" at "refs/heads/main"
@@ -110,10 +121,11 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the bucket holds 0 objects
 
     Examples:
-      | repository              | ref                |
-      | Sustenaut/pub-site      | refs/heads/main    |
-      | Sustenaut/business-plan | refs/heads/feature |
-      | Sustenaut/business-plan | refs/pull/9/merge  |
+      | repository                                                | ref                |
+      | Sustenaut/pub-site                                        | refs/heads/main    |
+      | Sustenaut/business-plan                                   | refs/heads/main    |
+      | Sustenaut/business-plan/.github/workflows/publication.yml | refs/heads/feature |
+      | Sustenaut/business-plan/.github/workflows/publication.yml | refs/pull/9/merge  |
 
   Scenario Outline: GitHub tokens never write a private tenant: <token>
     Given requests carry the header "Authorization" set to "Bearer <token>"
@@ -130,7 +142,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
       | ghs_app |
 
   Scenario Outline: A private tenant's writer still writes only its types: <file> holding <content>
-    Given requests carry a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
+    Given requests carry a GitHub Actions token for "Sustenaut/business-plan/.github/workflows/publication.yml" at "refs/heads/main"
     And the form "file" holding:
       | field | file   | content   |
       | file  | <file> | <content> |
@@ -189,7 +201,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the answer's "Cache-Control" is "public, max-age=31536000, immutable"
 
   Scenario: A mirrored wheel is stored at the address its lock's sha256 names, kept
-    Given requests carry a GitHub Actions token for "Sustenaut/storage" at "refs/heads/main"
+    Given requests carry a GitHub Actions token for "Sustenaut/storage/.github/workflows/mirror.yml" at "refs/heads/main"
     And the form "wheel" holding:
       | field | file                             | content                          |
       | file  | pubrules-0.31.3-py3-none-any.whl | the bytes 50 4b 03 04 01 02 03 04 |
@@ -217,9 +229,10 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the bucket holds 0 objects
 
     Examples:
-      | repository         | ref             |
-      | Sustenaut/storage  | refs/heads/x    |
-      | Sustenaut/pubrules | refs/heads/main |
+      | repository                                     | ref             |
+      | Sustenaut/storage/.github/workflows/mirror.yml | refs/heads/x    |
+      | Sustenaut/storage                              | refs/heads/main |
+      | Sustenaut/pubrules                             | refs/heads/main |
 
   Scenario: No GitHub token writes a wheel
     Given requests carry the header "Authorization" set to "Bearer good"
@@ -230,7 +243,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     Then the answer is 401
 
   Scenario Outline: A wheel must be a zip, and nothing else is a wheel: <file>
-    Given requests carry a GitHub Actions token for "Sustenaut/storage" at "refs/heads/main"
+    Given requests carry a GitHub Actions token for "Sustenaut/storage/.github/workflows/mirror.yml" at "refs/heads/main"
     And the form "wheel" holding:
       | field | file   | content                   |
       | file  | <file> | the text %PDF-1.7 a paper |

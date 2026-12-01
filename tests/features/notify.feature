@@ -9,9 +9,9 @@ Feature: Notices: the ingest pod is told of each file taken into a buffer's inbo
     And the "GitHub's OIDC issuer" service publishes its test keys
     And the tenant "calls" is:
       """
-      {"private": true, "inbox": true, "read": ["github:Sustenaut/ingest@refs/heads/main"],
-       "write": ["github:Sustenaut/sender@refs/heads/main", "github:Sustenaut/ingest@refs/heads/main"],
-       "delete": ["github:Sustenaut/ingest@refs/heads/main"]}
+      {"private": true, "inbox": true, "read": ["github:Sustenaut/ingest/.github/workflows/deploy.yml@refs/heads/main"],
+       "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main", "github:Sustenaut/ingest/.github/workflows/deploy.yml@refs/heads/main"],
+       "delete": ["github:Sustenaut/ingest/.github/workflows/deploy.yml@refs/heads/main"]}
       """
     And a file "calls.avro" holding the bytes of "an Avro file of 5 bytes"
     And a file "batch.json" holding the bytes of "the text {}"
