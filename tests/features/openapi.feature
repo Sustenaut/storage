@@ -21,6 +21,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       """
       [
        "DELETE /{tenant}/batches/{name}",
+       "DELETE /{tenant}/f/{id}/{name}",
        "DELETE /{tenant}/inbox/{path}",
        "DELETE /{tenant}/rejected/{path}",
        "GET /{tenant}/batches/{name}",
@@ -57,6 +58,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       """
       [
        "DELETE /{tenant}/batches/{name}",
+       "DELETE /{tenant}/f/{id}/{name}",
        "DELETE /{tenant}/inbox/{path}",
        "DELETE /{tenant}/rejected/{path}",
        "GET /{tenant}/batches/{name}",
@@ -98,6 +100,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | POST   | /{tenant}/upload                                | /all/upload                                                                        | 500    |
       | GET    | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
       | HEAD   | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
+      | DELETE | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 401    |
       | POST   | /{tenant}/files                                 | /all/files                                                                         | 500    |
       | GET    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 404    |
       | PUT    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 412    |
@@ -146,6 +149,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | POST   | /{tenant}/upload                                | /all/upload                                                                        | 500    |
       | GET    | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
       | HEAD   | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
+      | DELETE | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 401    |
       | POST   | /{tenant}/files                                 | /all/files                                                                         | 500    |
       | GET    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 404    |
       | PUT    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 412    |

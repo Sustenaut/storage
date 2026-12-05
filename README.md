@@ -32,6 +32,7 @@ in [integrations](https://github.com/Sustenaut/integrations), on its `Caller`.
 | `DELETE /<tenant>/<inbox\|batches\|rejected>/...` | Deletes one, for a principal on the tenant's `delete` list. |
 | `GET /<tenant>/list?prefix=inbox/` | Lists a buffer's files in name order, up to 1,000 at a time, with a `cursor` for the next page. |
 | `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed. |
+| `DELETE /<tenant>/f/<id>/<name>` | Deletes a private tenant's file, for a principal on its `delete` list (a draft its approver has signed). Never a kept file; never a public tenant's, which is cached for good. |
 | `POST /_clean` | Deletes the photos and files each tenant no longer uses, at most once a day, for the workflow that calls it nightly (`src/issuers.json`'s `clean`) alone. Kept files are never deleted. |
 
 An upload has to carry the editor's GitHub token
@@ -71,7 +72,7 @@ A tenant that has `files` in `tenants.json` can store files besides photos:
 |---|---|
 | `types` | The extensions it takes, from pdf, pptx, docx, xlsx, csv, txt, png, jpg, jpeg, webp, gif, svg, cbor, json, gz, avro, whl and zip. |
 | `max_bytes` | The largest file, 25 MB when not given (Pages takes at most 100 MB a request). |
-| `kept` | `true` keeps every upload, as if each were sent with `kept=true`. |
+| `kept` | `true` keeps every upload, as if each were sent with `kept=true`; `false` keeps none, and an upload asking for it is refused. |
 
 A file is checked by its extension and, where the format has one, by its
 first bytes (`%PDF-`, PNG, JPEG and so on; docx, pptx, xlsx and whl are zip
@@ -87,6 +88,8 @@ A private tenant's readers can list its files (`GET /<tenant>/list?prefix=f/`, w
 characters, like `label`) comes back in the listing's `metadata`, so a site can find the
 files about one thing, such as a card, without keeping a table of its own. A public
 tenant is never listed: its addresses stay the only way to its files.
+
+A tenant with `"expire_days": N` loses its files N days after their upload, at the nightly clean-up, private or not; a kept file never goes. Drafts use it.
 
 **Kept files** are uploaded with `kept=true`: the client documents that
 went out. The clean-up never deletes them. Uploading the same file again
@@ -108,6 +111,7 @@ without `kept` doesn't unkeep it.
 | `notifier` (private) | Sustenaut/notifier's state: which signals it has posted | small json files, written and read by the notifier's pod alone (`k8s:notifier/app`); a `posted` head names the latest, moved with `If-Match` so two runs can't both win. It writes a new file only when it has posted something. |
 | `ci-usage` (private) | CI's wait times and compute load, a buffer (see Buffers below): one row per finished GitHub Actions job, and the k3s server's usage every two minutes | written by the integrations ci-jobs poller (`k8s:integrations/ci-jobs`) and the sampler beside the runners (`k8s:ci/usage`), loaded into BigQuery's `platform.ci_jobs` and `platform.cluster_usage` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `ci-jobs` (private) | the ci-jobs poller's state: which finished jobs it has written | small json files, written and read by the poller's pod alone (`k8s:integrations/ci-jobs`); a `written` head names the latest, moved with `If-Match` so two runs can't both win |
+| `documents-drafts` (private) | Sustenaut/docs' candidate renders and checker findings, which a review gate pins by their SHA-256 | pdf, txt and json; written by docs' `candidate.yml` on main alone (`github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main`), read by the reviewer role (`team:storage-docs-review`), deleted by the approver (`team:storage-documents`) once signed; never kept, and gone after 8 days (`expire_days`) |
 | `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by docs' editors from their own machines (`pubdoc approve`) and read by them (`pubdoc verify --remote`) |
 | `publet-design` | Sustenaut/publet's design documents | the approved pdf and txt renders of its `design/` project, public like the repository; all kept, never cleaned; uploaded by publet's editors (`pubdoc approve`) |
 | `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by its editors from their own machines and read by business-plan's corpus-objects workflow |

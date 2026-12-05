@@ -428,5 +428,26 @@
     "write": [
       "team:storage-documents"
     ]
+  },
+  "documents-drafts": {
+    "private": true,
+    "write": [
+      "github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main"
+    ],
+    "read": [
+      "team:storage-docs-review"
+    ],
+    "delete": [
+      "team:storage-documents"
+    ],
+    "expire_days": 8,
+    "files": {
+      "types": [
+        "pdf",
+        "txt",
+        "json"
+      ],
+      "kept": false
+    }
   }
 }
