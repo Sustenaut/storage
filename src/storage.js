@@ -14,6 +14,8 @@
 //                                            content's SHA-256
 //   POST /{tenant}/files                     a file, for tenants whose tenants.json
 //                                            entry has "files"
+//   DELETE /{tenant}/f/{id}/{name}           a private tenant's file, for its
+//                                            "delete" list; never a kept one
 //   GET,HEAD /{tenant}/head/{name}           the file a named head points at, for
 //                                            tenants with "heads"
 //   PUT /{tenant}/head/{name}                move the head to a stored file
@@ -236,6 +238,7 @@ async function answer(request, env, tenants) {
       if (route && route[1] === tenantId) return await simpleIndex(request, env, url, route);
     }
     if (request.method === "GET" || request.method === "HEAD") return await serve(url, env, request, tenant);
+    if (request.method === "DELETE") return await deleteFile(request, env, url, tenantId, tenant);
     if (request.method === "PUT") return await moveHead(request, env, url, tenant);
     if (request.method === "POST" && url.pathname === `/${tenantId}/upload`) return json(await upload(request, env, tenantId, tenant), 200, cors);
     if (request.method === "POST" && url.pathname === `/${tenantId}/files`) return json(await uploadFile(request, env, tenantId, tenant), 200, cors);
@@ -379,6 +382,25 @@ async function buffer(request, env, url, tenantId, tenant) {
     return new Response(null, { status: 204, headers });
   }
   throw status(405, "no such route: not allowed");
+}
+
+// A private tenant's file, for a principal on its "delete" list, such as a draft its
+// approver has signed. A public tenant's file is cached for good, so it is never
+// deleted on request, and a kept file never is.
+async function deleteFile(request, env, url, tenantId, tenant) {
+  const file = url.pathname.match(FILE);
+  if (!file || file[1] !== tenantId || !tenant.files) throw unrouted();
+  if (!tenant.private) throw status(405, "a public tenant's files are cached for good: none is deleted on request");
+  const token = bearer(request);
+  if (!isJwt(token)) throw status(401, "deleting takes an OpenID Connect token");
+  const { by, principals } = await verify(token);
+  if (!allowed(principals, tenant.delete)) throw status(403, `${by} may not delete here`);
+  const key = url.pathname.slice(1);
+  const object = await env.STORAGE.get(key);
+  if (!object) throw status(404, "not found");
+  if (object.customMetadata?.kept === "true") throw status(409, "a kept file is never deleted");
+  await env.STORAGE.delete(key);
+  return new Response(null, { status: 204, headers: privateHeaders(request, tenant) });
 }
 
 // A photo, from Cloudflare's cache where it can be (the Cache API works on
@@ -559,6 +581,8 @@ export async function uploadFile(request, env, tenantId, tenant) {
   // What the file is about, such as a card, so a listing can find a subject's files.
   const subject = String(form.get("subject") || "").trim().slice(0, LABEL_CHARS);
   // A tenant whose files are all kept (sources: papers and signed objects) keeps every upload.
+  // "kept": true keeps every upload; false keeps none, whatever the upload asks (drafts).
+  if (tenant.files.kept === false && form.get("kept") === "true") throw status(400, "this tenant keeps no file: kept is not taken");
   const kept = tenant.files.kept === true || form.get("kept") === "true";
 
   const id = await hash(bytes, 32);
@@ -700,9 +724,25 @@ function extension(name) {
 // than GRACE_DAYS. A tenant whose list can't be read, or comes back empty
 // while it has photos, is left alone rather than emptied on a bad day, and
 // a private tenant always is.
+// A tenant with "expire_days" (drafts): its files older than that go, private or not,
+// kept ones never; nothing asks a list which are in use.
+async function expire(env, tenantId, tenant, now) {
+  const cutoff = now - tenant.expire_days * 86400e3;
+  const doomed = (await listAll(env, `${tenantId}/f/`))
+    .filter((o) => o.customMetadata?.kept !== "true")
+    .filter((o) => Date.parse(o.customMetadata?.uploaded || o.uploaded) < cutoff)
+    .map((o) => o.key);
+  for (let i = 0; i < doomed.length; i += 1000) await env.STORAGE.delete(doomed.slice(i, i + 1000));
+  return { deleted: doomed };
+}
+
 export async function clean(env, tenants = TENANTS, now = Date.now()) {
   const report = {};
   for (const [tenantId, tenant] of Object.entries(tenants)) {
+    if (tenant.expire_days) {
+      report[tenantId] = await expire(env, tenantId, tenant, now);
+      continue;
+    }
     if (tenant.private) {
       report[tenantId] = { skipped: "private: nothing is cleaned" };
       continue;

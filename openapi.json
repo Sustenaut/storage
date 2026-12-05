@@ -280,6 +280,49 @@
             "$ref": "#/components/responses/503"
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteFile",
+        "summary": "Delete a private tenant's file, for a principal on its delete list; never a kept one",
+        "security": [
+          {
+            "oidc": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "405": {
+            "description": "A public tenant's file, which is never deleted on request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A kept file, which is never deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/{tenant}/files": {
@@ -336,7 +379,7 @@
                       "true",
                       "false"
                     ],
-                    "description": "Never cleaned: a document that went out. Once kept, always kept"
+                    "description": "Never cleaned: a document that went out. Once kept, always kept. Refused by a tenant that keeps none (files.kept false)"
                   },
                   "for": {
                     "type": "string",

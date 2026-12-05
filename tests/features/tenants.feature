@@ -193,3 +193,15 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     When the GitHub principals listed are looked up
     Then the result's "others" is "[]"
     And the result's "found" is "true"
+
+  Scenario: The documents-drafts tenant: the docs workflow writes, reviewers read, the approver deletes, never kept, gone after 8 days
+    When tenants.json's "documents-drafts" is read
+    Then the result is:
+      """
+      {"private": true,
+       "write": ["github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main"],
+       "read": ["team:storage-docs-review"],
+       "delete": ["team:storage-documents"],
+       "expire_days": 8,
+       "files": {"types": ["pdf", "txt", "json"], "kept": false}}
+      """
