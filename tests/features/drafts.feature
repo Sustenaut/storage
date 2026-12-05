@@ -70,7 +70,7 @@ Feature: Drafts: documents-drafts, which the docs workflow writes, reviewers rea
       | ["storage-documents"]                        | 403    |
       | []                                           | 403    |
 
-  Scenario: The workflow that writes drafts doesn't read them
+  Scenario: The workflow that writes drafts may read back what it wrote, as every tenant's writers may
     Given the bucket already holds:
       | key                                       | content                   | uploaded                 | kept  |
       | documents-drafts/f/a3dcec1361b165684e0d59df8e26d7699b2e2ab01c3abe8e34724649bf636ad2/draft.pdf | the text %PDF-1.7 a draft | 2026-12-04T00:00:00.000Z | false |
