@@ -368,6 +368,20 @@
       "k8s:integrations/ingest"
     ]
   },
+  "doc-link-checks": {
+    "private": true,
+    "inbox": true,
+    "read": [
+      "k8s:integrations/ingest"
+    ],
+    "write": [
+      "github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main",
+      "k8s:integrations/ingest"
+    ],
+    "delete": [
+      "k8s:integrations/ingest"
+    ]
+  },
   "ci-usage": {
     "private": true,
     "inbox": true,
