@@ -37,5 +37,33 @@
     "wheels": "https://storage.sustenaut.eu/wheels",
     "terraform": "https://storage.sustenaut.eu/terraform",
     "pypi": "https://storage.sustenaut.eu/pypi"
+  },
+  "deploy": {
+    "providers": [{"distribution": "pubdeploy", "wheel": "https://github.com/Sustenaut/pubdeploy/releases/download/v0.14.1/pubdeploy-0.14.1-py3-none-any.whl", "sha256": "c9383a88f8908d9b7e14a583353a09d574c7ea731b46033fa3f8fcdddc79ee95"}, {"distribution": "pubsec", "wheel": "https://github.com/Sustenaut/pubsec/releases/download/v0.6.1/pubsec-0.6.1-py3-none-any.whl", "sha256": "e4864da64905775bc426483c6a8c723df0a315a8c3283ab4f2e6190fa6b93c96"}],
+    "version": 2,
+    "needs": [
+      {
+        "type": "auth.permissions",
+        "realm": "team",
+        "client": "sustenaut.eu",
+        "roles": [
+          {
+            "name": "storage-corpus",
+            "description": "Read and write the shared corpus in storage",
+            "set": "storage-corpus"
+          },
+          {
+            "name": "storage-documents",
+            "description": "Read and write documents in storage",
+            "set": "storage-documents"
+          },
+          {
+            "name": "storage-docs-review",
+            "description": "Read draft documents under review in storage",
+            "set": "docs-reviewers"
+          }
+        ]
+      }
+    ]
   }
 }

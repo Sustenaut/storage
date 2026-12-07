@@ -42,6 +42,15 @@ fetch() {
   fi
 }
 
+# The packages pubrules.json's deploy.providers names, each wheel checked against its sha256.
+with=()
+provider() {
+  fetch "$1" "$2" providers deploy.providers
+  with+=(--with "$fetched")
+}
+provider https://github.com/Sustenaut/pubdeploy/releases/download/v0.14.1/pubdeploy-0.14.1-py3-none-any.whl c9383a88f8908d9b7e14a583353a09d574c7ea731b46033fa3f8fcdddc79ee95
+provider https://github.com/Sustenaut/pubsec/releases/download/v0.6.1/pubsec-0.6.1-py3-none-any.whl e4864da64905775bc426483c6a8c723df0a315a8c3283ab4f2e6190fa6b93c96
+
 # pubrules' own wheel, by the sha256 tests/requirements.lock pins, from the mirror when GitHub fails.
 from="pubrules==0.54.2"
 pin=$(sed -n "/^pubrules==0.54.2 /,/--hash=sha256:/s/.*--hash=sha256:\([0-9a-f]\{64\}\).*/\1/p" tests/requirements.lock 2>/dev/null | head -n 1)
@@ -49,4 +58,4 @@ if [ -n "$pin" ]; then
   fetch "https://github.com/Sustenaut/pubrules/releases/download/v0.54.2/pubrules-0.54.2-py3-none-any.whl" "$pin" wheels tests/requirements.lock
   from="$fetched"
 fi
-exec uvx --from "$from" pubrules "$@"
+exec uvx --from "$from" "${with[@]}" pubrules "$@"
