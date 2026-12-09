@@ -9,7 +9,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     And the "GitHub's OIDC issuer" service publishes its test keys
     And the tenant "publications" as tenants.json has it, but with:
       """
-      {"editors": false, "write": ["github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main"]}
+      {"write": ["github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main"]}
       """
     And the tenant "photos" is:
       """
@@ -180,7 +180,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
     When I send "POST" to "/plain/files" with the file "paper"
     Then the answer is 403
 
-  Scenario: A public tenant takes its editors' GitHub tokens as before
+  Scenario: A public tenant with a repository takes a GitHub token that may push to it
     Given requests carry the header "Authorization" set to "Bearer good"
     And the form "paper" holding:
       | field | file  | content                    |
@@ -258,7 +258,7 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
   Scenario: The clean-up leaves a private tenant alone
     Given the tenant "publications" as tenants.json has it, but with:
       """
-      {"editors": false, "in_use": "https://example/in-use.json"}
+      {"in_use": "https://example/in-use.json"}
       """
     And the bucket already holds:
       | key                                     | content | kept  | uploaded                 |

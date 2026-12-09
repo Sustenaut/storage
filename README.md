@@ -101,7 +101,7 @@ without `kept` doesn't unkeep it.
 |---|---|---|
 | `visit-ee` | visit.ee | photos |
 | `opportunity` (private) | opportunity.sustenaut.eu | photos, and pdf, pptx, docx, png, jpg, svg, csv and xlsx files |
-| `publications` (private) | pub.sustenaut.eu's publet objects | each publication release's `publication-0-objects.tar.gz`, uploaded by Sustenaut/business-plan's editors and read by its publication workflow, Sustenaut/pub-site's and Sustenaut/estimate's deploys and the review site's pod (`k8s:review/app`); all kept; a `publication-0` head, moved by business-plan's editors, names the release the review site shows |
+| `publications` (private) | pub.sustenaut.eu's publet objects | each publication release's `publication-0-objects.tar.gz`, uploaded by people with the `storage-corpus` role and read by its publication workflow, Sustenaut/pub-site's and Sustenaut/estimate's deploys and the review site's pod (`k8s:review/app`); all kept; a `publication-0` head, moved by people with the `storage-corpus` role, names the release the review site shows |
 | `pdc` | pub.sustenaut.eu's copy of the PDC's signed objects (cbor) and their reading data (json), public like the PDC's own repository; all kept, written by Sustenaut/pub-site's deploy | a CID is a file's SHA-256, so each is at an address worked out from its CID |
 | `release-sustenaut`, `release-schryer` (private) | the release control plane's board snapshots, one tenant per GitHub owner | json files, all kept, written by each owner's release-controlplane `hourly-board.yml`, and each read by its own owner's deployment alone (`k8s:release/app`, `k8s:release-schryer/app`); a `board` head names the latest |
 | `plane` (private) | the operating plane's shared state | json files of at most 1 MiB, all kept, written and read by the convergence engine alone (`k8s:convergence/app`): its walks' journals, and the history its pages show; named heads (`<owner>.<repo>.<unit>`, each a unit's deploy journal) point at the latest of each. |
@@ -113,10 +113,10 @@ without `kept` doesn't unkeep it.
 | `ci-usage` (private) | CI's wait times and compute load, a buffer (see Buffers below): one row per finished GitHub Actions job, and the k3s server's usage every two minutes | written by the integrations ci-jobs poller (`k8s:integrations/ci-jobs`) and the sampler beside the runners (`k8s:ci/usage`), loaded into BigQuery's `platform.ci_jobs` and `platform.cluster_usage` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `ci-jobs` (private) | the ci-jobs poller's state: which finished jobs it has written | small json files, written and read by the poller's pod alone (`k8s:integrations/ci-jobs`); a `written` head names the latest, moved with `If-Match` so two runs can't both win |
 | `documents-drafts` (private) | Sustenaut/docs' candidate renders and checker findings, which a review gate pins by their SHA-256 | pdf, txt and json; written by docs' `candidate.yml` on main alone (`github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main`), read by the reviewer role (`team:storage-docs-review`), deleted by the approver (`team:storage-documents`) once signed; never kept, and gone after 8 days (`expire_days`) |
-| `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by docs' editors from their own machines (`pubdoc approve`) and read by them (`pubdoc verify --remote`) |
-| `publet-design` | Sustenaut/publet's design documents | the approved pdf and txt renders of its `design/` project, public like the repository; all kept, never cleaned; uploaded by publet's editors (`pubdoc approve`) |
-| `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by its editors from their own machines and read by business-plan's corpus-objects workflow |
-| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by the review site's pod (`k8s:review/app`), which loads them at start; a `gathered` head, moved by business-plan's editors, names the index of the objects it loads |
+| `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by people with the `storage-documents` role from their own machines (`pubdoc approve`) and read by them (`pubdoc verify --remote`) |
+| `publet-design` | Sustenaut/publet's design documents | the approved pdf and txt renders of its `design/` project, public like the repository; all kept, never cleaned; uploaded by people with the `storage-documents` role (`pubdoc approve`) |
+| `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by people with the `storage-corpus` role from their own machines and read by business-plan's corpus-objects workflow |
+| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by the review site's pod (`k8s:review/app`), which loads them at start; a `gathered` head, moved by people with the `storage-corpus` role, names the index of the objects it loads |
 | `pypi` | the PyPI files the requirements locks pin, copied by the mirror workflow, served as a simple repository index (see The mirror below) | whl, gz and zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
 | `terraform` | the Terraform providers CI uses, copied from their registries by the mirror workflow, served by Terraform's network mirror protocol (see The mirror below) | zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
 | `wheels` | the wheels of Sustenaut's public releases, copied from GitHub by this repository's own mirror workflow (see The mirror below) | whl files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
@@ -169,12 +169,10 @@ A principal is `github:<owner>/<repo>/.github/workflows/<file>@<ref>`, such as
 run of that workflow at that ref, and of no other workflow of the repository (a
 reusable workflow's job is the caller's). A list's entry is matched word for word, and
 the tests fail on one that names a repository alone. Renaming a workflow that uses
-storage takes changing its entry here first. Personal tokens and GitHub App tokens are not taken by a private tenant,
-and it needs no `repository`, unless it says `"editors": true`: then a GitHub
-token that may push to its `repository` may read and write it too, checked
-with GitHub (and kept a minute, as above). `sources`, `facts`, `publications` and `documents` do, because people upload
-from their own machines (`make sources-upload` and the like), where no workflow
-token exists. Nothing is public until an explicit publishing step puts it
+storage takes changing its entry here first. Personal tokens and GitHub App tokens are never taken by a private tenant,
+and it names no `repository`. People who upload from their own machines (`make sources-upload`,
+`pubdoc approve` and the like), where no workflow token exists, use their team sign-in token
+(below). Nothing is public until an explicit publishing step puts it
 somewhere public, with one exception: `"public_types"` lists file types of a
 private tenant that anyone may read, cached like a public tenant's. `sources`
 lists `pdf`: the raw papers come from elsewhere, and its signed source records
@@ -198,7 +196,7 @@ Only the tenant's `origins` get CORS headers, never `*`. The clean-up
 never touches a private tenant.
 
 A public tenant can have a `write` list too: those workflows then upload
-with their token, besides the editors' GitHub tokens.
+with their token, besides, where it names a `repository`, GitHub tokens that may push to it.
 
 In a workflow, ask GitHub for a token for this audience (the job needs
 `permissions: id-token: write`), then send it like any other:
@@ -254,8 +252,8 @@ the audience `storage.sustenaut.eu`, good for five minutes. It is taken only fro
 controller ticks those on auth's access page. A role taken away is gone when the token ends. What they upload, and a head they move, is
 recorded as by `team:<email>`. They can't set `for`.
 
-These replace the editors' GitHub tokens, which the tenants still take until each tool
-has been seen to use this.
+These replaced the editors' GitHub tokens: no private tenant takes a GitHub token, and
+`publet-design` names no repository.
 
 ### Pods on the k3s server
 

@@ -34,14 +34,12 @@
   },
   "sources": {
     "private": true,
-    "editors": true,
     "public_types": [
       "pdf"
     ],
     "read": [
       "k8s:review/app"
     ],
-    "repository": "Sustenaut/business-plan",
     "origins": [],
     "files": {
       "types": [
@@ -59,11 +57,9 @@
   },
   "facts": {
     "private": true,
-    "editors": true,
     "read": [
       "github:Sustenaut/business-plan/.github/workflows/corpus-objects.yml@refs/heads/main"
     ],
-    "repository": "Sustenaut/business-plan",
     "files": {
       "types": [
         "cbor"
@@ -77,8 +73,6 @@
   },
   "publications": {
     "private": true,
-    "editors": true,
-    "repository": "Sustenaut/business-plan",
     "read": [
       "github:Sustenaut/business-plan/.github/workflows/publication.yml@refs/heads/main",
       "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main",
@@ -415,8 +409,6 @@
   },
   "documents": {
     "private": true,
-    "editors": true,
-    "repository": "Sustenaut/docs",
     "files": {
       "types": [
         "pdf",
@@ -430,7 +422,6 @@
     ]
   },
   "publet-design": {
-    "repository": "Sustenaut/publet",
     "files": {
       "types": [
         "pdf",

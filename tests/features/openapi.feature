@@ -125,19 +125,18 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | HEAD   | /{tenant}/simple/{project}/                     | /all/simple/pytest/                                                                | 404    |
       | POST   | /_clean                                         | /_clean                                                                            | 200    |
 
-  # A tenant with everything, a GitHub token that may push to it, and an empty bucket:
+  # A tenant with everything, a person's team token on its write list, and an empty bucket:
   # a request that reaches its route gets past the route's own checks or fails them,
   # but never gets "no such route".
 
   Scenario Outline: The code answers <method> <path>
     Given the tenant "all" is:
       """
-      {"private": true, "editors": true, "repository": "o/all", "files": {"types": ["pdf"]}, "heads": true, "inbox": true,
-       "providers": true, "simple": true, "read": [], "write": [], "delete": []}
+      {"private": true, "files": {"types": ["pdf"]}, "heads": true, "inbox": true,
+       "providers": true, "simple": true, "read": [], "write": ["team:all"], "delete": []}
       """
-    And GitHub lets the token push to "o/all"
-    And GitHub knows the token as "editor"
-    And requests carry the header "Authorization" set to "Bearer gho_editor"
+    And the "team sign-in" service publishes its test keys
+    And requests carry a team sign-in token for "editor@example.org" with the roles '["all"]'
     When I send "<method>" to "<example>"
     Then the answer is <status>
     And the answer does not include "no such route"
@@ -149,7 +148,7 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | POST   | /{tenant}/upload                                | /all/upload                                                                        | 500    |
       | GET    | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
       | HEAD   | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 404    |
-      | DELETE | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 401    |
+      | DELETE | /{tenant}/f/{id}/{name}                         | /all/f/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/report.pdf | 403    |
       | POST   | /{tenant}/files                                 | /all/files                                                                         | 500    |
       | GET    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 404    |
       | PUT    | /{tenant}/head/{name}                           | /all/head/board                                                                    | 412    |
@@ -157,32 +156,31 @@ Feature: openapi.json against the code: the spec is well formed, it names every 
       | GET    | /{tenant}/head/{name}/log                       | /all/head/board/log                                                                | 404    |
       | GET    | /{tenant}/inbox/{path}                          | /all/inbox/calls/2026-11-06/080200-web-0123456789abcdef.avro                       | 404    |
       | PUT    | /{tenant}/inbox/{path}                          | /all/inbox/calls/2026-11-06/080200-web-0123456789abcdef.avro                       | 400    |
-      | DELETE | /{tenant}/inbox/{path}                          | /all/inbox/calls/2026-11-06/080200-web-0123456789abcdef.avro                       | 401    |
+      | DELETE | /{tenant}/inbox/{path}                          | /all/inbox/calls/2026-11-06/080200-web-0123456789abcdef.avro                       | 403    |
       | HEAD   | /{tenant}/inbox/{path}                          | /all/inbox/calls/2026-11-06/080200-web-0123456789abcdef.avro                       | 404    |
       | GET    | /{tenant}/rejected/{path}                       | /all/rejected/calls/2026-11-06/080200-web-0123456789abcdef.avro                    | 404    |
       | PUT    | /{tenant}/rejected/{path}                       | /all/rejected/calls/2026-11-06/080200-web-0123456789abcdef.avro                    | 400    |
-      | DELETE | /{tenant}/rejected/{path}                       | /all/rejected/calls/2026-11-06/080200-web-0123456789abcdef.avro                    | 401    |
+      | DELETE | /{tenant}/rejected/{path}                       | /all/rejected/calls/2026-11-06/080200-web-0123456789abcdef.avro                    | 403    |
       | HEAD   | /{tenant}/rejected/{path}                       | /all/rejected/calls/2026-11-06/080200-web-0123456789abcdef.avro                    | 404    |
       | GET    | /{tenant}/batches/{name}                        | /all/batches/job-1.json                                                            | 404    |
       | PUT    | /{tenant}/batches/{name}                        | /all/batches/job-1.json                                                            | 400    |
-      | DELETE | /{tenant}/batches/{name}                        | /all/batches/job-1.json                                                            | 401    |
+      | DELETE | /{tenant}/batches/{name}                        | /all/batches/job-1.json                                                            | 403    |
       | HEAD   | /{tenant}/batches/{name}                        | /all/batches/job-1.json                                                            | 404    |
       | GET    | /{tenant}/list                                  | /all/list?prefix=f%2F                                                              | 200    |
       | GET    | /{tenant}/{hostname}/{namespace}/{type}/{index} | /all/registry.terraform.io/hashicorp/google/index.json                             | 200    |
       | HEAD   | /{tenant}/{hostname}/{namespace}/{type}/{index} | /all/registry.terraform.io/hashicorp/google/index.json                             | 200    |
       | GET    | /{tenant}/simple/{project}/                     | /all/simple/pytest/                                                                | 404    |
       | HEAD   | /{tenant}/simple/{project}/                     | /all/simple/pytest/                                                                | 404    |
-      | POST   | /_clean                                         | /_clean                                                                            | 401    |
+      | POST   | /_clean                                         | /_clean                                                                            | 403    |
 
   Scenario Outline: A request for no route says so: <method> <path>
     Given the tenant "all" is:
       """
-      {"private": true, "editors": true, "repository": "o/all", "files": {"types": ["pdf"]}, "heads": true, "inbox": true,
-       "providers": true, "simple": true, "read": [], "write": [], "delete": []}
+      {"private": true, "files": {"types": ["pdf"]}, "heads": true, "inbox": true,
+       "providers": true, "simple": true, "read": [], "write": ["team:all"], "delete": []}
       """
-    And GitHub lets the token push to "o/all"
-    And GitHub knows the token as "editor"
-    And requests carry the header "Authorization" set to "Bearer gho_editor"
+    And the "team sign-in" service publishes its test keys
+    And requests carry a team sign-in token for "editor@example.org" with the roles '["all"]'
     When I send "<method>" to "<path>"
     Then the answer includes '"error":"no such route'
 
