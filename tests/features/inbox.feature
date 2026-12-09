@@ -22,7 +22,7 @@ Feature: Buffers: files in folders, sent, read, listed and deleted by the princi
       """
     And the tenant "open" is:
       """
-      {"inbox": true, "repository": "o/r", "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main"]}
+      {"private": false, "inbox": true, "repository": "o/r", "write": ["github:Sustenaut/sender/.github/workflows/deploy.yml@refs/heads/main"]}
       """
     And a file "calls.avro" holding the bytes of "an Avro file of 5 bytes"
 

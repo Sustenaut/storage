@@ -24,7 +24,7 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
       """
     And the tenant "open" is:
       """
-      {"repository": "o/r", "heads": true, "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"]}}
+      {"private": false, "repository": "o/r", "heads": true, "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"]}}
       """
     And the bucket already holds:
       | key                                                                          | content          |

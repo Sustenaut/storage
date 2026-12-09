@@ -1,5 +1,9 @@
 Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
+  Scenario: Every tenant says whether it is private, so none is public without saying so
+    When the tenants of tenants.json without a private flag are looked up
+    Then the result is '[]'
+
   Scenario: The opportunity tenant takes the files the opportunity site needs, read by the opportunity app
     When tenants.json's "opportunity" is read
     Then the result's "private" is "true"
@@ -29,7 +33,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
   Scenario: The pdc tenant is public, and only pub-site's deploy writes it: kept signed objects and their reading data, never cleaned
     When tenants.json's "pdc" is read
-    Then the result does not include "private"
+    Then the result's "private" is "false"
     And the result does not include "repository"
     And the result's "write" is '["github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"]'
     And the result's "files" is '{"types": ["cbor", "json"], "max_bytes": 26214400, "kept": true}'
@@ -59,7 +63,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
   Scenario: The publet-design tenant is public: Sustenaut/publet's editors upload its design renders, kept, never cleaned
     When tenants.json's "publet-design" is read
-    Then the result does not include "private"
+    Then the result's "private" is "false"
     And the result's "repository" is "Sustenaut/publet"
     And the result's "files" is '{"types": ["pdf", "txt"], "max_bytes": 26214400, "kept": true}'
     And the result's "write" is '["team:storage-documents"]'
@@ -91,7 +95,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
   Scenario: The wheels tenant is public, kept, never cleaned, and only storage's own mirror workflow writes it
     When tenants.json's "wheels" is read
-    Then the result does not include "private"
+    Then the result's "private" is "false"
     And the result does not include "repository"
     And the result's "write" is '["github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"]'
     And the result's "files" is '{"types": ["whl"], "max_bytes": 26214400, "kept": true}'
@@ -99,7 +103,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
   Scenario: The terraform tenant is public, kept, never cleaned, serves the mirror protocol, and only storage's own mirror workflow writes it
     When tenants.json's "terraform" is read
-    Then the result does not include "private"
+    Then the result's "private" is "false"
     And the result does not include "repository"
     And the result's "providers" is "true"
     And the result's "write" is '["github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"]'
@@ -108,7 +112,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
 
   Scenario: The pypi tenant is public, kept, never cleaned, serves a simple index, and only storage's own mirror workflow writes it
     When tenants.json's "pypi" is read
-    Then the result does not include "private"
+    Then the result's "private" is "false"
     And the result does not include "repository"
     And the result's "simple" is "true"
     And the result's "write" is '["github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"]'

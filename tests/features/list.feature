@@ -19,7 +19,7 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
       """
     And the tenant "open" is:
       """
-      {"repository": "o/open", "origins": [], "files": {"types": ["pdf"]}}
+      {"private": false, "repository": "o/open", "origins": [], "files": {"types": ["pdf"]}}
       """
     And GitHub lets the token push to "o/deals"
     And GitHub lets the token push to "o/open"

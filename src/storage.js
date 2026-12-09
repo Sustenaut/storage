@@ -61,7 +61,7 @@
 // whose list has no "files" key never has files deleted, and a tenant
 // without an in_use list has nothing deleted.
 //
-// A private tenant ("private": true) is different: nothing in it is public,
+// A private tenant is different: nothing in it is public,
 // and its readers may list its files: each one's id, name, size, when it was
 // uploaded and what its upload said (label, kept, by, for, subject), so a site
 // can find the files about one subject, such as a card. A public tenant is never
@@ -208,10 +208,16 @@ export async function handle(request, env, tenants = TENANTS, { waitUntil } = {}
   }
 }
 
+// A tenant as the service reads it: private unless it says "private": false, so a
+// tenant added without the flag never serves anything to the public by mistake.
+export function settled(tenant) {
+  return tenant && { ...tenant, private: tenant.private !== false };
+}
+
 async function answer(request, env, tenants) {
   const url = new URL(request.url);
   const tenantId = url.pathname.split("/")[1];
-  const tenant = tenants[tenantId];
+  const tenant = settled(tenants[tenantId]);
   const cors = corsHeaders(request, tenant);
   try {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -738,7 +744,8 @@ async function expire(env, tenantId, tenant, now) {
 
 export async function clean(env, tenants = TENANTS, now = Date.now()) {
   const report = {};
-  for (const [tenantId, tenant] of Object.entries(tenants)) {
+  for (const [tenantId, given] of Object.entries(tenants)) {
+    const tenant = settled(given);
     if (tenant.expire_days) {
       report[tenantId] = await expire(env, tenantId, tenant, now);
       continue;

@@ -13,11 +13,11 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
       """
     And the tenant "photos" is:
       """
-      {"repository": "schryer/visit-ee", "origins": [], "write": ["github:schryer/visit-ee/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["pdf"]}}
+      {"private": false, "repository": "schryer/visit-ee", "origins": [], "write": ["github:schryer/visit-ee/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["pdf"]}}
       """
     And the tenant "plain" is:
       """
-      {"repository": "schryer/visit-ee", "origins": [], "files": {"types": ["pdf"]}}
+      {"private": false, "repository": "schryer/visit-ee", "origins": [], "files": {"types": ["pdf"]}}
       """
     And the tenant "wheels" as tenants.json has it
     And GitHub lets the token push to "schryer/visit-ee"
@@ -68,6 +68,25 @@ Feature: Private tenants and workflows' tokens: OpenID Connect tokens (src/jwt.j
       | publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/p.tar.gz | the bytes 1f 8b 08 00 00 00 00 00 00 03 01 02 03 |
     When I GET "/publications/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/p.tar.gz"
     Then the answer is 401
+
+  Scenario: A tenant that does not say "private" is private: its file is refused without a token
+    Given the tenant "unsaid" is:
+      """
+      {"read": ["k8s:review/app"], "files": {"types": ["pdf"]}}
+      """
+    And the bucket already holds:
+      | key                                                                                | content |
+      | unsaid/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/p.pdf | a PDF   |
+    When I GET "/unsaid/f/927d8566f4887a56a157f225e00e7126a339b8386ae78fca28641070bc1a468c/p.pdf"
+    Then the answer is 401
+
+  Scenario: A tenant that does not say "private" is never cleaned, as a private one is not
+    Given the tenant "unsaid" is:
+      """
+      {"in_use": "https://example.test/in-use.json", "files": {"types": ["pdf"]}}
+      """
+    When the clean-up runs
+    Then the result's "unsaid.skipped" is "private: nothing is cleaned"
 
   Scenario: A private file is refused with a GitHub token: those aren't taken
     Given the bucket already holds:

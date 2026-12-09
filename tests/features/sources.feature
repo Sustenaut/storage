@@ -6,7 +6,7 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     And the time is "2026-11-01T00:00:00Z"
     And the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true}}
+      {"private": false, "repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true}}
       """
     And GitHub lets the token push to "Sustenaut/business-plan"
     And GitHub knows the token as "schryer"
@@ -86,7 +86,7 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
   Scenario: An avro file that starts as Avro does is taken
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["avro"]}}
+      {"private": false, "repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["avro"]}}
       """
     And requests carry the header "Authorization" set to "Bearer good"
     And the form "calls" holding:
@@ -98,7 +98,7 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
   Scenario: An avro file of another version is not Avro
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["avro"]}}
+      {"private": false, "repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["avro"]}}
       """
     And requests carry the header "Authorization" set to "Bearer good"
     And the form "calls" holding:

@@ -1,5 +1,6 @@
 {
   "visit-ee": {
+    "private": false,
     "repository": "schryer/visit-ee",
     "origins": [
       "https://temp.schryer.eu",
@@ -98,6 +99,7 @@
     ]
   },
   "pdc": {
+    "private": false,
     "write": [
       "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"
     ],
@@ -287,6 +289,7 @@
     ]
   },
   "wheels": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -299,6 +302,7 @@
     }
   },
   "terraform": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -312,6 +316,7 @@
     }
   },
   "pypi": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -430,6 +435,7 @@
     ]
   },
   "publet-design": {
+    "private": false,
     "repository": "Sustenaut/publet",
     "files": {
       "types": [

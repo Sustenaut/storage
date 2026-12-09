@@ -155,7 +155,10 @@ alone, so a file stays until it is deleted.
 
 ### Private tenants
 
-A tenant with `"private": true` serves nothing to the public. Every read
+A tenant is private unless its entry says `"private": false`, so a tenant
+added without the flag is never public by mistake; a public tenant says so
+explicitly, and the tests fail on an entry without the flag. A private tenant
+serves nothing to the public. Every read
 and every write needs an OpenID Connect token (a JWT) whose **principal**
 is on the tenant's lists:
 

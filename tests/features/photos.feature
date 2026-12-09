@@ -7,11 +7,11 @@ Feature: Photos: an editor's uploads, named by their content and served for good
     And the time is "2026-11-01T00:00:00Z"
     And the tenant "visit-ee" is:
       """
-      {"repository": "schryer/visit-ee", "origins": ["https://temp.schryer.eu"], "in_use": "https://temp.schryer.eu/photos.json"}
+      {"private": false, "repository": "schryer/visit-ee", "origins": ["https://temp.schryer.eu"], "in_use": "https://temp.schryer.eu/photos.json"}
       """
     And the tenant "opportunity" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": ["https://opportunity.sustenaut.eu"],
+      {"private": false, "repository": "Sustenaut/business-plan", "origins": ["https://opportunity.sustenaut.eu"],
        "in_use": "https://opportunity.sustenaut.eu/storage-in-use.json",
        "files": {"types": ["pdf", "pptx", "png", "svg", "csv"], "max_bytes": 1000}}
       """

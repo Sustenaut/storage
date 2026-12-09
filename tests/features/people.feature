@@ -13,7 +13,7 @@ Feature: People's tokens: someone signed in to the team sign-in, with a storage 
       """
     And the tenant "shared" is:
       """
-      {"write": ["team:storage-documents"], "files": {"types": ["json"]}}
+      {"private": false, "write": ["team:storage-documents"], "files": {"types": ["json"]}}
       """
     And the form "state" holding:
       | field | file       | content          |
