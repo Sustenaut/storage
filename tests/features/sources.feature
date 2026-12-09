@@ -108,15 +108,16 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     Then the answer is 400
     And the answer includes "calls.avro is not a .avro file"
 
-  # A private tenant with editors takes a GitHub token that may push, for reading and writing, and is never public.
+  # A private tenant takes OpenID Connect tokens alone: a person's team sign-in token, never a GitHub token.
 
-  Scenario: A private tenant with editors takes an upload with a GitHub token that may push
-    Given the tenant "sources" is:
+  Scenario: A private tenant takes an upload from a person whose role is on its write list, recorded as by them
+    Given the "team sign-in" service publishes its test keys
+    And the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "write": ["team:storage-corpus"]}
       """
-    And requests carry the header "Authorization" set to "Bearer good"
+    And requests carry a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
     And the form "object" holding:
       | field | file     | content         |
       | file  | file.bin | a CBOR map      |
@@ -124,12 +125,13 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     When I send "POST" to "/sources/files" with the file "object"
     Then the answer is 200
     And the answer includes '"url":"/sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor"'
+    And the bucket's "sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor" has the metadata "by" set to "team:ann@example.org"
 
-  Scenario: A private tenant with editors gives nothing without a token
+  Scenario: A private tenant gives nothing without a token
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                          | content    |
@@ -137,39 +139,40 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     When I GET "/sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor"
     Then the answer is 401
 
-  Scenario: A private tenant with editors gives nothing to a token that can't push
-    Given the tenant "sources" is:
+  Scenario: A private tenant gives nothing to a person whose role is on neither list
+    Given the "team sign-in" service publishes its test keys
+    And the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                          | content    |
       | sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor | a CBOR map |
-    And GitHub lets the token read but not push to "Sustenaut/business-plan"
-    And requests carry the header "Authorization" set to "Bearer readonly"
+    And requests carry a team sign-in token for "ann@example.org" with the roles '["storage-documents"]'
     When I GET "/sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor"
     Then the answer is 403
 
-  Scenario: A private tenant with editors gives an editor its files, never cached
-    Given the tenant "sources" is:
+  Scenario: A private tenant gives a person on its write list its files, never cached
+    Given the "team sign-in" service publishes its test keys
+    And the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                          | content    |
       | sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor | a CBOR map |
-    And requests carry the header "Authorization" set to "Bearer good"
+    And requests carry a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
     When I GET "/sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor"
     Then the answer is 200
     And the answer's "Cache-Control" is "private, no-store"
 
-  Scenario: Without "editors" a private tenant takes no GitHub token
+  Scenario: A private tenant gives a GitHub token nothing, even one that may push to a repository it names, even with the old "editors"
     Given the tenant "sources" is:
       """
       {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true}
+       "private": true, "editors": true, "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                          | content    |
@@ -178,14 +181,32 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     When I GET "/sources/f/56ca68e6aae1222049b647b1f2fd02c88306c920af4340d1fe02ebf961533a05/bafy-claim.cbor"
     Then the answer is 401
     And the answer includes "this tenant takes OpenID Connect tokens only"
+    And the "GitHub" service was asked "GET /repos/Sustenaut/business-plan" 0 times
+
+  Scenario: A private tenant takes no upload with a GitHub token, even one that may push to a repository it names, even with the old "editors"
+    Given the tenant "sources" is:
+      """
+      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "editors": true, "write": ["team:storage-corpus"]}
+      """
+    And requests carry the header "Authorization" set to "Bearer good"
+    And the form "object" holding:
+      | field | file     | content         |
+      | file  | file.bin | a CBOR map      |
+      | name  |          | bafy-claim.cbor |
+    When I send "POST" to "/sources/files" with the file "object"
+    Then the answer is 401
+    And the answer includes "this tenant takes OpenID Connect tokens only"
+    And the "GitHub" service was asked "GET /repos/Sustenaut/business-plan" 0 times
+    And the bucket holds 0 objects
 
   # A private tenant's public_types are open to anyone, and nothing else in it is.
 
   Scenario Outline: A private tenant's public type is open to anyone, and nothing else in it is: <name>
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true, "public_types": ["pdf"]}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "public_types": ["pdf"], "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                          | content    |
@@ -204,8 +225,8 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
   Scenario: A private tenant's public paper is served to anyone, cached like a public tenant's
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true, "public_types": ["pdf"]}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "public_types": ["pdf"], "write": ["team:storage-corpus"]}
       """
     And the bucket already holds:
       | key                                                                                    | content |
@@ -218,8 +239,8 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
   Scenario: Uploading to a private tenant with public types stays closed
     Given the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true, "public_types": ["pdf"]}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "public_types": ["pdf"], "write": ["team:storage-corpus"]}
       """
     And the form "paper" holding:
       | field | file     | content   |
@@ -230,12 +251,13 @@ Feature: A sources tenant: papers, publet objects and their index, all kept, pri
     And the bucket holds 0 objects
 
   Scenario: A cbor can't be stored as a public pdf
-    Given the tenant "sources" is:
+    Given the "team sign-in" service publishes its test keys
+    And the tenant "sources" is:
       """
-      {"repository": "Sustenaut/business-plan", "origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
-       "private": true, "editors": true, "public_types": ["pdf"]}
+      {"origins": [], "files": {"types": ["pdf", "cbor", "json"], "max_bytes": 1000, "kept": true},
+       "private": true, "public_types": ["pdf"], "write": ["team:storage-corpus"]}
       """
-    And requests carry the header "Authorization" set to "Bearer good"
+    And requests carry a team sign-in token for "ann@example.org" with the roles '["storage-corpus"]'
     And the form "fake" holding:
       | field | file     | content    |
       | file  | file.bin | a CBOR map |
