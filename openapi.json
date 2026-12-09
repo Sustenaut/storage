@@ -1066,7 +1066,7 @@
       "get": {
         "operationId": "list",
         "summary": "A page of a private tenant's files, or of its buffer's folders, in name order",
-        "description": "A public tenant is never listed. Listing takes a reader: a principal on the read or write list, or with \"editors\" a GitHub token that may push to the repository.",
+        "description": "A public tenant is never listed. Listing takes a reader: a principal on the read or write list. No GitHub token lists a tenant.",
         "parameters": [
           {
             "name": "prefix",
@@ -1302,7 +1302,7 @@
       "github": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A GitHub token that may push to the tenant's repository: a person's, or a GitHub App installation's (ghs_...). Taken by public tenants, and by private ones with \"editors\": true"
+        "description": "A GitHub token that may push to the tenant's repository: a person's, or a GitHub App installation's (ghs_...). Taken by public tenants that name a repository; never by a private tenant"
       }
     },
     "parameters": {

@@ -68,12 +68,11 @@
 // listed.
 // Reading needs an OpenID Connect token (src/jwt.js) whose principal is in
 // its "read" or "write" list, writing one in its "write" list; GitHub tokens
-// aren't taken, unless it says "editors": true, when a GitHub token that may
-// push to its "repository" may read and write too. Its files are never cached,
+// are never taken (a person uses their team sign-in token). Its files are never cached,
 // at Cloudflare or in a browser, and never cleaned, except the file types it
 // lists in "public_types", which anyone may read and which are cached like a
 // public tenant's. A public tenant with a "write" list takes such tokens
-// for uploads too, besides its editors' GitHub tokens.
+// for uploads too, and, with a "repository", a GitHub token that may push to it.
 //
 // A named head is a name for "the latest" of something in a private tenant
 // with "heads": true: the only thing here that changes, so a move says which
@@ -622,8 +621,8 @@ function packageUpload(name, subject) {
 }
 
 // Who may write to the tenant: an OpenID Connect token's principal in its
-// "write" list, else (on a public tenant, or a private one with "editors") a
-// GitHub token that may push to its repository.
+// "write" list, else, on a public tenant with a "repository", a GitHub token
+// that may push to it. A private tenant takes no GitHub token.
 async function writer(request, tenant) {
   const token = bearer(request);
   if (isJwt(token)) {
@@ -632,20 +631,15 @@ async function writer(request, tenant) {
     // A service on the server uploads for a person, as an app does: it may say whom ("for").
     return { login: by, app: by.startsWith("k8s:") };
   }
-  if ((tenant.private && !tenant.editors) || !tenant.repository) throw status(401, "this tenant takes OpenID Connect tokens only");
+  if (tenant.private || !tenant.repository) throw status(401, "this tenant takes OpenID Connect tokens only");
   return editor(request, tenant.repository);
 }
 
 // A private tenant's reader: an OpenID Connect token's principal in its
-// "read" or "write" list, or, with "editors", a GitHub token that may push to
-// its repository.
+// "read" or "write" list. No GitHub token reads a private tenant.
 async function reader(request, tenant) {
   const token = bearer(request);
-  if (!isJwt(token)) {
-    if (!tenant.editors || !tenant.repository) throw status(401, "this tenant takes OpenID Connect tokens only");
-    await editor(request, tenant.repository);
-    return;
-  }
+  if (!isJwt(token)) throw status(401, "this tenant takes OpenID Connect tokens only");
   const { by, principals } = await verify(token);
   if (!allowed(principals, [...(tenant.read || []), ...(tenant.write || [])])) throw status(403, `${by} may not read here`);
 }

@@ -1,13 +1,14 @@
 Feature: A private tenant's files, listed for its readers a page at a time, with what their uploads said of them, such as a subject
   The storage service (src/storage.js) with an R2 bucket in memory that lists
-  as R2 does (custom metadata only when asked), and GitHub a fake service.
+  as R2 does (custom metadata only when asked), the team sign-in a fake service
+  publishing a key made for the tests, and GitHub a fake service.
 
   Background:
     Given a scratch directory
     And the time is "2026-11-01T00:00:00Z"
     And the tenant "deals" is:
       """
-      {"private": true, "editors": true, "repository": "o/deals", "origins": [], "files": {"types": ["pdf"]}}
+      {"private": true, "origins": [], "files": {"types": ["pdf"]}, "read": ["team:deals-readers"], "write": ["team:deals"]}
       """
     And the tenant "calls" is:
       """
@@ -21,10 +22,8 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
       """
       {"private": false, "repository": "o/open", "origins": [], "files": {"types": ["pdf"]}}
       """
-    And GitHub lets the token push to "o/deals"
-    And GitHub lets the token push to "o/open"
-    And GitHub knows the token as "an-editor"
-    And requests carry the header "Authorization" set to "Bearer editor"
+    And the "team sign-in" service publishes its test keys
+    And requests carry a team sign-in token for "editor@example.org" with the roles '["deals"]'
 
   Scenario: An upload may name its subject
     Given the form "offer" holding:
@@ -57,10 +56,10 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
       {"files": [
         {"name": "notes.pdf", "id": "13b1304b4684d9c1814c0eb442ea3dfeb0cef43ed12105338b46472055ebcac8",
          "url": "/deals/f/13b1304b4684d9c1814c0eb442ea3dfeb0cef43ed12105338b46472055ebcac8/notes.pdf", "size": 24,
-         "uploaded": "2026-11-01T00:00:00.000Z", "metadata": {"kept": "false", "by": "an-editor"}},
+         "uploaded": "2026-11-01T00:00:00.000Z", "metadata": {"kept": "false", "by": "team:editor@example.org"}},
         {"name": "offer.pdf", "id": "bf3138616508a05adf6efbe500c649b35601b0101a2654289df1886690308694",
          "url": "/deals/f/bf3138616508a05adf6efbe500c649b35601b0101a2654289df1886690308694/offer.pdf", "size": 24,
-         "uploaded": "2026-11-01T00:00:00.000Z", "metadata": {"label": "The offer", "kept": "true", "by": "an-editor", "subject": "card-42"}}
+         "uploaded": "2026-11-01T00:00:00.000Z", "metadata": {"label": "The offer", "kept": "true", "by": "team:editor@example.org", "subject": "card-42"}}
       ], "cursor": null}
       """
     And the bucket was last listed with:
@@ -131,17 +130,22 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
     When I GET "/deals/list?prefix=f/"
     Then the answer is 401
 
-  Scenario: A token that can't push lists nothing
-    Given GitHub lets the token read but not push to "o/deals"
-    And requests carry the header "Authorization" set to "Bearer reader-only"
+  Scenario: A reader on the read list lists the files too
+    Given requests carry a team sign-in token for "reader@example.org" with the roles '["deals-readers"]'
+    When I GET "/deals/list?prefix=f/"
+    Then the answer is 200
+
+  Scenario: A person on neither list lists nothing
+    Given requests carry a team sign-in token for "other@example.org" with the roles '["storage-corpus"]'
     When I GET "/deals/list?prefix=f/"
     Then the answer is 403
 
-  Scenario: A token GitHub doesn't know lists nothing
-    Given GitHub answers 404 for the repository "o/deals"
-    And requests carry the header "Authorization" set to "Bearer nobody"
+  Scenario: A GitHub token lists nothing, whatever it may push to
+    Given GitHub lets the token push to "o/deals"
+    And requests carry the header "Authorization" set to "Bearer gho_editor"
     When I GET "/deals/list?prefix=f/"
-    Then the answer is 403
+    Then the answer is 401
+    And the answer includes "this tenant takes OpenID Connect tokens only"
 
   Scenario Outline: A prefix outside f/, a bad one, or a bad limit is refused: <query>
     When I GET "/deals/list?<query>"
