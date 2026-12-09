@@ -34,7 +34,7 @@ jobs:
   ci:
     needs: site
     if: ${{ !cancelled() }}
-    uses: Sustenaut/pubrules/.github/workflows/service-ci.yml@adf1940aa43983e06d9db13bd3885c648cbaf4aa # v0.57.0
+    uses: Sustenaut/pubrules/.github/workflows/service-ci.yml@6854b4b866b1d1187f8aef9ffe79506110eb45fe # v0.57.1
     with:
       plan: |
         {
