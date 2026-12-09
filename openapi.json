@@ -1135,6 +1135,16 @@
           "404": {
             "$ref": "#/components/responses/404"
           },
+          "405": {
+            "description": "A public tenant, which is never listed: its files are read by their addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
             "$ref": "#/components/responses/503"
           }

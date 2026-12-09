@@ -254,11 +254,14 @@ async function answer(request, env, tenants) {
 }
 
 // A page of a private tenant's files (prefix f/, with "files") or of its buffer's
-// folders (with "inbox"), for its readers, in name order. Public tenants aren't listed.
+// folders (with "inbox"), for its readers, in name order. A public tenant is never
+// listed, and says so with 405, as for a delete: unlike 404 (no such tenant, or a
+// private one that keeps no files), it tells a deploy's check the tenant is there.
 async function list(request, env, url, tenantId, tenant) {
   const prefix = url.searchParams.get("prefix") || "";
-  const files = tenant.private && tenant.files && prefix.startsWith("f/");
-  if (!files && !(tenant.private && tenant.inbox)) throw status(404, "this tenant isn't listed");
+  if (!tenant.private) throw status(405, "a public tenant is never listed: its files are read by their addresses");
+  const files = tenant.files && prefix.startsWith("f/");
+  if (!files && !tenant.inbox) throw status(404, "this tenant isn't listed");
   await reader(request, tenant);
   if (files && !FILE_PREFIX.test(prefix)) throw status(400, "the prefix is f/, then part or all of an id, then /, then the start of a name");
   if (!files && !BUFFER_PREFIX.test(prefix)) throw status(400, "the prefix is inbox/, batches/ or rejected/ and folders under it");

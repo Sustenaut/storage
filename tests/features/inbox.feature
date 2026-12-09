@@ -237,10 +237,10 @@ Feature: Buffers: files in folders, sent, read, listed and deleted by the princi
       | PUT    | /plain/inbox/a.avro |
       | PUT    | /open/inbox/a.avro  |
 
-  Scenario: A public tenant has no listing
+  Scenario: A public tenant has no listing, and says so with 405
     Given requests carry a GitHub Actions token for "Sustenaut/sender" at "refs/heads/main"
     When I GET "/open/list?prefix=inbox/"
-    Then the answer is 404
+    Then the answer is 405
 
   Scenario: Other methods on a buffer's file aren't allowed
     Given requests carry a GitHub Actions token for "Sustenaut/sender" at "refs/heads/main"

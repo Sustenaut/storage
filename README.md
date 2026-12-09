@@ -31,7 +31,7 @@ in [integrations](https://github.com/Sustenaut/integrations), on its `Caller`.
 | `GET /<tenant>/<inbox\|batches\|rejected>/...` | Reads one. |
 | `DELETE /<tenant>/<inbox\|batches\|rejected>/...` | Deletes one, for a principal on the tenant's `delete` list. |
 | `GET /<tenant>/list?prefix=inbox/` | Lists a buffer's files in name order, up to 1,000 at a time, with a `cursor` for the next page. |
-| `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed. |
+| `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed, and answers 405 (an undeclared tenant answers 404). |
 | `DELETE /<tenant>/f/<id>/<name>` | Deletes a private tenant's file, for a principal on its `delete` list (a draft its approver has signed). Never a kept file; never a public tenant's, which is cached for good. |
 | `POST /_clean` | Deletes the photos and files each tenant no longer uses, at most once a day, for the workflow that calls it nightly (`src/issuers.json`'s `clean`) alone. Kept files are never deleted. |
 
