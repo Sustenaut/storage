@@ -79,6 +79,13 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     When tenants.json's "sources" is asked whether it lists "github:Sustenaut/business-plan/.github/workflows/make-public.yml@refs/heads/main" as a reader or writer
     Then the result is "true"
 
+  Scenario: The brand-public tenant is public, and only business-plan's brand-png workflow writes it: PNGs of the brand SVGs, kept, never cleaned
+    When tenants.json's "brand-public" is read
+    Then the result's "private" is "false"
+    And the result's "write" is '["github:Sustenaut/business-plan/.github/workflows/brand-png.yml@refs/heads/main"]'
+    And the result does not include "repository"
+    And the result's "files" is '{"types": ["png"], "max_bytes": 26214400, "kept": true}'
+
   Scenario: The sources tenant is private: the review pod and business-plan's copy workflow read it, people with the storage-corpus role upload and move its heads, only raw papers are public, kept and never cleaned
     When tenants.json's "sources" is read
     Then the result's "private" is "true"
