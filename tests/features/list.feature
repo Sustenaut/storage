@@ -20,7 +20,7 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
       """
     And the tenant "open" is:
       """
-      {"repository": "o/open", "origins": [], "files": {"types": ["pdf"]}}
+      {"private": false, "repository": "o/open", "origins": [], "files": {"types": ["pdf"]}}
       """
     And the "team sign-in" service publishes its test keys
     And requests carry a team sign-in token for "editor@example.org" with the roles '["deals"]'
@@ -163,15 +163,20 @@ Feature: A private tenant's files, listed for its readers a page at a time, with
       | prefix=f/&limit=1001                                                                      | 400    |
       | prefix=f/&limit=x                                                                         | 400    |
 
-  Scenario Outline: A public tenant is never listed, nor a private one's files without "files": <tenant>
-    When I GET "/<tenant>/list?prefix=f/"
+  Scenario: A public tenant is never listed, and says so with 405, so a deploy's check sees it is there
+    When I GET "/open/list?prefix=f/"
+    Then the answer is 405
+    And the answer includes "a public tenant is never listed"
+    And the bucket was never listed
+
+  Scenario: A private tenant's files are not listed without "files"
+    When I GET "/closed/list?prefix=f/"
     Then the answer is 404
     And the bucket was never listed
 
-    Examples:
-      | tenant |
-      | open   |
-      | closed |
+  Scenario: An undeclared tenant is not found, unlike a public one
+    When I GET "/nowhere/list?prefix=f/"
+    Then the answer is 404
 
   Scenario: A buffer without files still takes only its folders, and asks for a token first
     Given requests carry the header "Authorization" set to "Bearer "

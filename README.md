@@ -31,7 +31,7 @@ in [integrations](https://github.com/Sustenaut/integrations), on its `Caller`.
 | `GET /<tenant>/<inbox\|batches\|rejected>/...` | Reads one. |
 | `DELETE /<tenant>/<inbox\|batches\|rejected>/...` | Deletes one, for a principal on the tenant's `delete` list. |
 | `GET /<tenant>/list?prefix=inbox/` | Lists a buffer's files in name order, up to 1,000 at a time, with a `cursor` for the next page. |
-| `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed. |
+| `GET /<tenant>/list?prefix=f/` | Lists a private tenant's files, for its readers, the same way: each one's `name`, `id`, `url`, `size`, `uploaded` and `metadata` (`label`, `kept`, `by`, `for`, `subject`, as its upload gave them). A public tenant is never listed, and answers 405 (an undeclared tenant answers 404). |
 | `DELETE /<tenant>/f/<id>/<name>` | Deletes a private tenant's file, for a principal on its `delete` list (a draft its approver has signed). Never a kept file; never a public tenant's, which is cached for good. |
 | `POST /_clean` | Deletes the photos and files each tenant no longer uses, at most once a day, for the workflow that calls it nightly (`src/issuers.json`'s `clean`) alone. Kept files are never deleted. |
 
@@ -116,7 +116,8 @@ without `kept` doesn't unkeep it.
 | `documents` (private) | Sustenaut/docs' approved document renders | pdf and txt renders, stored by their SHA-256 and named in each doc's signed version publet; all kept; uploaded by people with the `storage-documents` role from their own machines (`pubdoc approve`) and read by them (`pubdoc verify --remote`) |
 | `publet-design` | Sustenaut/publet's design documents | the approved pdf and txt renders of its `design/` project, public like the repository; all kept, never cleaned; uploaded by people with the `storage-documents` role (`pubdoc approve`) |
 | `facts` (private) | Sustenaut/business-plan's facts registry | its signed publet objects (cbor), all kept; uploaded by people with the `storage-corpus` role from their own machines and read by business-plan's corpus-objects workflow |
-| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by the review site's pod (`k8s:review/app`), which loads them at start; a `gathered` head, moved by people with the `storage-corpus` role, names the index of the objects it loads |
+| `sources` (private, its pdfs public) | Sustenaut/business-plan's sources corpus | papers (pdf) whose licence allows it, which come from elsewhere and stay public at the addresses signed records name; signed publet objects (cbor, named by their SHA-256 like any file) and their indexes (json); all kept, never cleaned; read by the review site's pod (`k8s:review/app`), which loads them at start, and by business-plan's copy workflow, which copies what is published to `sources-public`; a `gathered` head, moved by people with the `storage-corpus` role, names the index of the objects it loads |
+| `sources-public` | what Sustenaut/business-plan has published from `sources` (publet's `pub make-public`): each record a signed `published` annotation flags, with its signatures, key objects and files, and the annotation | cbor objects, and pdf and txt files, each named from its identifier; public, all kept, never cleaned; written by business-plan's copy workflow alone (`github:Sustenaut/business-plan/.github/workflows/make-public.yml@refs/heads/main`) |
 | `pypi` | the PyPI files the requirements locks pin, copied by the mirror workflow, served as a simple repository index (see The mirror below) | whl, gz and zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
 | `terraform` | the Terraform providers CI uses, copied from their registries by the mirror workflow, served by Terraform's network mirror protocol (see The mirror below) | zip files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
 | `wheels` | the wheels of Sustenaut's public releases, copied from GitHub by this repository's own mirror workflow (see The mirror below) | whl files, public, all kept, never cleaned; written by Sustenaut/storage's mirror workflow alone |
@@ -155,7 +156,10 @@ alone, so a file stays until it is deleted.
 
 ### Private tenants
 
-A tenant with `"private": true` serves nothing to the public. Every read
+A tenant is private unless its entry says `"private": false`, so a tenant
+added without the flag is never public by mistake; a public tenant says so
+explicitly, and the tests fail on an entry without the flag. A private tenant
+serves nothing to the public. Every read
 and every write needs an OpenID Connect token (a JWT) whose **principal**
 is on the tenant's lists:
 

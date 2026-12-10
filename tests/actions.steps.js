@@ -111,6 +111,12 @@ When("tenants.json's {string} is read", function (name) {
   });
 });
 
+// The tenants whose entry does not say "private": true or "private": false: a tenant
+// without the flag is private, and tenants.json says so for each, either way.
+When("the tenants of tenants.json without a private flag are looked up", function () {
+  return this.attempt(() => Object.entries(REAL_TENANTS).filter(([, t]) => typeof t.private !== "boolean").map(([name]) => name));
+});
+
 // Whether a principal is on a tenant's read or write list, word for word.
 When("tenants.json's {string} is asked whether it lists {string} as a reader or writer", function (name, principal) {
   return this.attempt(() => [...REAL_TENANTS[name].read, ...REAL_TENANTS[name].write].includes(principal));

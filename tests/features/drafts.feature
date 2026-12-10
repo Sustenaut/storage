@@ -121,7 +121,7 @@ Feature: Drafts: documents-drafts, which the docs workflow writes, reviewers rea
   Scenario: A public tenant's file is never deleted on request: it is cached for good
     Given the tenant "shared" is:
       """
-      {"delete": ["team:storage-documents"], "files": {"types": ["pdf"]}}
+      {"private": false, "delete": ["team:storage-documents"], "files": {"types": ["pdf"]}}
       """
     And the bucket already holds:
       | key                             | content                   |

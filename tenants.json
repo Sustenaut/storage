@@ -1,5 +1,6 @@
 {
   "visit-ee": {
+    "private": false,
     "repository": "schryer/visit-ee",
     "origins": [
       "https://temp.schryer.eu",
@@ -38,7 +39,8 @@
       "pdf"
     ],
     "read": [
-      "k8s:review/app"
+      "k8s:review/app",
+      "github:Sustenaut/business-plan/.github/workflows/make-public.yml@refs/heads/main"
     ],
     "origins": [],
     "files": {
@@ -54,6 +56,21 @@
     "write": [
       "team:storage-corpus"
     ]
+  },
+  "sources-public": {
+    "private": false,
+    "write": [
+      "github:Sustenaut/business-plan/.github/workflows/make-public.yml@refs/heads/main"
+    ],
+    "files": {
+      "types": [
+        "pdf",
+        "cbor",
+        "txt"
+      ],
+      "max_bytes": 26214400,
+      "kept": true
+    }
   },
   "facts": {
     "private": true,
@@ -92,6 +109,7 @@
     ]
   },
   "pdc": {
+    "private": false,
     "write": [
       "github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main"
     ],
@@ -281,6 +299,7 @@
     ]
   },
   "wheels": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -293,6 +312,7 @@
     }
   },
   "terraform": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -306,6 +326,7 @@
     }
   },
   "pypi": {
+    "private": false,
     "write": [
       "github:Sustenaut/storage/.github/workflows/mirror.yml@refs/heads/main"
     ],
@@ -422,6 +443,7 @@
     ]
   },
   "publet-design": {
+    "private": false,
     "files": {
       "types": [
         "pdf",
