@@ -72,6 +72,19 @@
       "kept": true
     }
   },
+  "brand-public": {
+    "private": false,
+    "write": [
+      "github:Sustenaut/business-plan/.github/workflows/brand-png.yml@refs/heads/main"
+    ],
+    "files": {
+      "types": [
+        "png"
+      ],
+      "max_bytes": 26214400,
+      "kept": true
+    }
+  },
   "facts": {
     "private": true,
     "read": [
