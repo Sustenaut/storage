@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: Sustenaut/pubhost/actions/deploy-static@b20e4c3cbfcc92c94ae61d30a9afa576b9efc1c3 # v0.5.0
+      - uses: Sustenaut/pubhost/actions/deploy-static@51bb361ab4fca81c22b99b8299fbbbf09bf8875f # v0.5.1
         with: {"dir": "public", "check-only": "true"}
 
   # pubrules' CI for this kind of repository: the jobs `plan` names for
@@ -34,7 +34,7 @@ jobs:
   ci:
     needs: site
     if: ${{ !cancelled() }}
-    uses: Sustenaut/pubrules/.github/workflows/service-ci.yml@8b244f05ccb2f5a9cde215175bf32586708dbcda # v0.59.0
+    uses: Sustenaut/pubrules/.github/workflows/service-ci.yml@dc1fa3fb1486e81d28015ec7c9df767867c45b66 # v0.61.1
     with:
       plan: |
         {
