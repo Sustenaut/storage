@@ -33,7 +33,7 @@ jobs:
       # wrangler package-lock.json pins (npm run deploy), not the one
       # deploy-static brings. wrangler pages deploy, run from the
       # repository's root, takes functions/ and wrangler.toml from there.
-      - uses: Sustenaut/pubhost/actions/deploy-static@b20e4c3cbfcc92c94ae61d30a9afa576b9efc1c3 # v0.5.0
+      - uses: Sustenaut/pubhost/actions/deploy-static@51bb361ab4fca81c22b99b8299fbbbf09bf8875f # v0.5.1
         with:
           dir: public
           check-only: 'true'
