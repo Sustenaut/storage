@@ -368,6 +368,20 @@
       "k8s:integrations/ingest"
     ]
   },
+  "fleet-runs": {
+    "private": true,
+    "inbox": true,
+    "read": [
+      "k8s:integrations/ingest"
+    ],
+    "write": [
+      "k8s:convergence/app",
+      "k8s:integrations/ingest"
+    ],
+    "delete": [
+      "k8s:integrations/ingest"
+    ]
+  },
   "calls-convergence-engine": {
     "private": true,
     "inbox": true,
