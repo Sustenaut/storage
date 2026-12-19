@@ -189,6 +189,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     Examples:
       | tenant                   |
       | need-states              |
+      | fleet-runs               |
       | calls-convergence-engine |
 
   Scenario: The calls-release-controlplane tenant is a call-log buffer both release deployments write
