@@ -198,6 +198,20 @@
       "k8s:integrations/ingest"
     ]
   },
+  "calls-integrations-staging": {
+    "private": true,
+    "inbox": true,
+    "read": [
+      "k8s:integrations-staging/ingest"
+    ],
+    "write": [
+      "k8s:integrations-staging/app",
+      "k8s:integrations-staging/ingest"
+    ],
+    "delete": [
+      "k8s:integrations-staging/ingest"
+    ]
+  },
   "calls-visit-ee": {
     "private": true,
     "inbox": true,
@@ -433,7 +447,8 @@
     "write": [
       "k8s:integrations/ci-jobs",
       "k8s:ci/usage",
-      "k8s:integrations/ingest"
+      "k8s:integrations/ingest",
+      "k8s:integrations-staging/ci-jobs"
     ],
     "delete": [
       "k8s:integrations/ingest"
@@ -443,10 +458,12 @@
     "private": true,
     "heads": true,
     "read": [
-      "k8s:integrations/ci-jobs"
+      "k8s:integrations/ci-jobs",
+      "k8s:integrations-staging/ci-jobs"
     ],
     "write": [
-      "k8s:integrations/ci-jobs"
+      "k8s:integrations/ci-jobs",
+      "k8s:integrations-staging/ci-jobs"
     ],
     "files": {
       "types": [
