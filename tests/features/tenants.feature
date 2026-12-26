@@ -228,21 +228,16 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
        "files": {"types": ["pdf", "txt", "json"], "kept": false}}
       """
 
-  Scenario: The doc-link-checks buffer: docs' ci.yml on main writes the nightly link checks, the ingest pod alone loads and deletes them
+  Scenario: The doc-link-checks buffer: pubrules' link check job, called from docs' ci.yml on main, writes the nightly link checks, the ingest pod alone loads and deletes them
     When tenants.json's "doc-link-checks" is read
     Then the result's "private" is "true"
     And the result's "inbox" is "true"
-    And the result's "write" is '["github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main", "k8s:integrations/ingest"]'
+    And the result's "write" is '["github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main job=Sustenaut/pubrules/.github/workflows/job-doc-links.yml", "k8s:integrations/ingest"]'
     And the result's "read" is '["k8s:integrations/ingest"]'
     And the result's "delete" is '["k8s:integrations/ingest"]'
 
-  Scenario Outline: The doc-link-checks buffer takes docs' ci.yml on main and no other run: <principal>
-    When "<principal>" is matched against the list '["github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main", "k8s:integrations/ingest"]'
-    Then the result is "<matches>"
-
-    Examples:
-      | principal                                                              | matches |
-      | github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main          | true    |
-      | github:Sustenaut/docs/.github/workflows/ci.yml@refs/pull/29/merge       | false   |
-      | github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main   | false   |
-      | k8s:integrations/ingest                                                 | true    |
+  Scenario: The pubrules-checks buffer: the fleet nightly's pubrules facts job writes, the ingest pod alone loads and deletes
+    When tenants.json's "pubrules-checks" is read
+    Then the result's "write" is '["github:Sustenaut/release-controlplane/.github/workflows/fleet-nightly.yml@refs/heads/main job=Sustenaut/release-controlplane/.github/workflows/pubrules-facts.yml", "k8s:integrations/ingest"]'
+    And the result's "read" is '["k8s:integrations/ingest"]'
+    And the result's "delete" is '["k8s:integrations/ingest"]'

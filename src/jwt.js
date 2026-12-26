@@ -8,6 +8,11 @@
 //                   the workflow a GitHub Actions job's run started from, at
 //                   its ref, from its OIDC token (permissions: id-token:
 //                   write): no other workflow of the repository is it
+//                   and, for a job of a reusable workflow, also
+//                   "<that> job=<owner>/<repo>/.github/workflows/<file>", naming
+//                   the workflow whose job it is, at whatever ref it was called
+//                   by: an entry written so lets that job alone in. It always
+//                   names both, since anyone may call a public reusable workflow
 //   kubernetes      k8s:<namespace>/<account>
 //                   a pod on a cluster, from its projected service-account token
 //   google          gcp:<account email>
@@ -43,13 +48,24 @@ const KEYS_FOR_MS = 10 * 60e3; // a key set is fetched again after this
 const UNKNOWN_KID_EVERY_MS = 60e3; // and at most this often for a key it doesn't have
 const TIMEOUT_MS = 10_000; // an issuer that hasn't answered by then counts as unreadable
 
+// The file of the reusable workflow whose job asked, without the ref it was called by,
+// which moves with every pin; null for a job of the run's own workflow. The caller's
+// workflow, on its own reviewed ref, is what chose that ref.
+function reusable(ref, caller) {
+  if (typeof ref !== "string" || ref === caller) return null;
+  const found = /^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/\.github\/workflows\/[A-Za-z0-9_.-]+)@[^@\s]+$/.exec(ref);
+  return found ? found[1] : null;
+}
+
 // What each kind of issuer's tokens name their principal, after its prefix; null for
 // a token that doesn't say who it is.
 const KINDS = {
   "github-actions": (c) => {
     const { repository, ref, workflow_ref: workflow } = c;
     if (!repository || !ref || typeof workflow !== "string") return null;
-    return workflow.startsWith(`${repository}/.github/workflows/`) && workflow.endsWith(`@${ref}`) ? workflow : null;
+    if (!workflow.startsWith(`${repository}/.github/workflows/`) || !workflow.endsWith(`@${ref}`)) return null;
+    const job = reusable(c.job_workflow_ref, workflow);
+    return job ? { by: workflow, roles: [workflow, `${workflow} job=${job}`] } : workflow;
   },
   kubernetes: (c) => {
     const k = c["kubernetes.io"] || {};

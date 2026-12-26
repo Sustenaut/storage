@@ -417,7 +417,7 @@
       "k8s:integrations/ingest"
     ],
     "write": [
-      "github:Sustenaut/release-controlplane/.github/workflows/fleet-nightly.yml@refs/heads/main",
+      "github:Sustenaut/release-controlplane/.github/workflows/fleet-nightly.yml@refs/heads/main job=Sustenaut/release-controlplane/.github/workflows/pubrules-facts.yml",
       "k8s:integrations/ingest"
     ],
     "delete": [
@@ -431,7 +431,7 @@
       "k8s:integrations/ingest"
     ],
     "write": [
-      "github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main",
+      "github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main job=Sustenaut/pubrules/.github/workflows/job-doc-links.yml",
       "k8s:integrations/ingest"
     ],
     "delete": [

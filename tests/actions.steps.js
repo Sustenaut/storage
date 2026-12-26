@@ -77,12 +77,13 @@ When("src\\/issuers.json is read", function () {
   return this.attempt(() => ({ ...ISSUERS, prefixes: ISSUERS.issuers.map((i) => i.prefix) }));
 });
 
-// Every GitHub principal tenants.json and issuers.json list names one workflow, at main.
+// Every GitHub principal tenants.json and issuers.json list names one workflow, at main,
+// and, where it names a reusable workflow's job, that file.
 When("the GitHub principals listed are looked up", function () {
   return this.attempt(() => {
     const listed = [...Object.values(REAL_TENANTS).flatMap((t) => [...(t.read ?? []), ...(t.write ?? []), ...(t.delete ?? [])]), ...ISSUERS.clean]
       .filter((p) => p.startsWith("github:"));
-    return { found: listed.length > 0, others: listed.filter((p) => !/^github:[\w-]+\/[\w.-]+\/\.github\/workflows\/[\w.-]+\.yml@refs\/heads\/main$/.test(p)) };
+    return { found: listed.length > 0, others: listed.filter((p) => !/^github:[\w-]+\/[\w.-]+\/\.github\/workflows\/[\w.-]+\.yml@refs\/heads\/main( job=[\w-]+\/[\w.-]+\/\.github\/workflows\/[\w.-]+\.yml)?$/.test(p)) };
   });
 });
 
