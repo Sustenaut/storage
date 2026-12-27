@@ -136,20 +136,20 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
     And the result's "files" is '{"types": ["whl", "gz", "zip"], "max_bytes": 104857600, "kept": true}'
     And the result does not include "in_use"
 
-  Scenario Outline: Each release tenant is read by its own deployment alone: <tenant>
+  Scenario Outline: Each release tenant is read by its own owner's services alone: <tenant>
     When tenants.json's "<tenant>" is read
     Then the result's "private" is "true"
     And the result's "heads" is "true"
     And the result's "write" is '["<writer>"]'
-    And the result's "read" is '["<reader>"]'
+    And the result's "read" is '[<readers>]'
     And the result's "files.types" is '["json"]'
     And the result's "files.kept" is "true"
     And the result does not include "repository"
 
     Examples:
-      | tenant            | writer                                               | reader                  |
-      | release-sustenaut | github:Sustenaut/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main | k8s:release/app         |
-      | release-schryer   | github:schryer/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main   | k8s:release-schryer/app |
+      | tenant            | writer                                               | readers                 |
+      | release-sustenaut | github:Sustenaut/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main | "k8s:release/app", "k8s:convergence/app" |
+      | release-schryer   | github:schryer/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main   | "k8s:release-schryer/app" |
 
   Scenario Outline: One deployment's token can't read the other's tenant: <principal> on <tenant>
     When tenants.json's "<tenant>" is asked whether it lists "<principal>" as a reader or writer
@@ -159,6 +159,7 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
       | tenant            | principal                                             |
       | release-sustenaut | k8s:release-schryer/app                               |
       | release-schryer   | k8s:release/app                                       |
+      | release-schryer   | k8s:convergence/app                                   |
       | release-sustenaut | github:schryer/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main   |
       | release-schryer   | github:Sustenaut/release-controlplane/.github/workflows/hourly-board.yml@refs/heads/main |
 
