@@ -110,7 +110,7 @@ without `kept` doesn't unkeep it.
 | `fleet-runs` (private) | the convergence engine's fleet runs, a buffer (see Buffers below): each declared run's looks (every 30 minutes, its next time) and each start's state changes | written by the engine (`k8s:convergence/app`), loaded into BigQuery's `convergence.fleet_runs` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`), for observability's `fleet_run_silent` and `fleet_run_unstarted` rules |
 | `signals` (private) | Sustenaut/observability's signals, a buffer (see Buffers below) | written by observability's evaluator (`k8s:observability/evaluator`), loaded into BigQuery and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `notifier` (private) | Sustenaut/notifier's state: which signals it has posted | small json files, written and read by the notifier's pod alone (`k8s:notifier/app`); a `posted` head names the latest, moved with `If-Match` so two runs can't both win. It writes a new file only when it has posted something. |
-| `doc-link-checks` (private) | each doc's links, night by night, a buffer (see Buffers below): one row per doc and checker, passes too, `unchecked` where no home node was there to try them through | written by Sustenaut/docs' nightly link check (pubrules' `job-doc-links`, called from its `ci.yml` on main: `github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main`), loaded into BigQuery's `platform.doc_link_checks` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`), for observability's `link_dead` and `links_unchecked` rules |
+| `doc-link-checks` (private) | each doc's links, night by night, a buffer (see Buffers below): one row per doc and checker, passes too, `unchecked` where no home node was there to try them through | written by Sustenaut/docs' nightly link check (pubrules' `job-doc-links`, called from its `ci.yml` on main, and no other job of that run: `github:Sustenaut/docs/.github/workflows/ci.yml@refs/heads/main job=Sustenaut/pubrules/.github/workflows/job-doc-links.yml`), loaded into BigQuery's `platform.doc_link_checks` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`), for observability's `link_dead` and `links_unchecked` rules |
 | `ci-usage` (private) | CI's wait times and compute load, a buffer (see Buffers below): one row per finished GitHub Actions job, and the k3s server's usage every two minutes | written by the integrations ci-jobs poller (`k8s:integrations/ci-jobs`) and the sampler beside the runners (`k8s:ci/usage`), loaded into BigQuery's `platform.ci_jobs` and `platform.cluster_usage` and deleted by the integrations ingest pod alone (`k8s:integrations/ingest`) |
 | `ci-jobs` (private) | the ci-jobs poller's state: which finished jobs it has written | small json files, written and read by the poller's pod alone (`k8s:integrations/ci-jobs`); a `written` head names the latest, moved with `If-Match` so two runs can't both win |
 | `documents-drafts` (private) | Sustenaut/docs' candidate renders and checker findings, which a review gate pins by their SHA-256 | pdf, txt and json; written by docs' `candidate.yml` on main alone (`github:Sustenaut/docs/.github/workflows/candidate.yml@refs/heads/main`), read by the reviewer role (`team:storage-docs-review`), deleted by the approver (`team:storage-documents`) once signed; never kept, and gone after 8 days (`expire_days`) |
@@ -173,7 +173,12 @@ is on the tenant's lists:
 A principal is `github:<owner>/<repo>/.github/workflows/<file>@<ref>`, such as
 `github:Sustenaut/pub-site/.github/workflows/deploy.yml@refs/heads/main`: a job of a
 run of that workflow at that ref, and of no other workflow of the repository (a
-reusable workflow's job is the caller's). A list's entry is matched word for word, and
+reusable workflow's job is the caller's). A job of a reusable workflow is also
+`<that principal> job=<owner>/<repo>/.github/workflows/<file>`, naming the workflow
+whose job it is, at whatever ref it was called by: an entry written so lets that job
+alone in, as `doc-link-checks` and `pubrules-checks` do. There is no form that names
+the job without its caller, since anyone may call a public reusable workflow. A list's
+entry is matched word for word, and
 the tests fail on one that names a repository alone. Renaming a workflow that uses
 storage takes changing its entry here first. Personal tokens and GitHub App tokens are never taken by a private tenant,
 and it names no `repository`. People who upload from their own machines (`make sources-upload`,

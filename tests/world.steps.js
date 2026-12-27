@@ -96,6 +96,11 @@ Given("requests carry a team sign-in token for {string} with the roles {string}"
   this.pubtest.headers.authorization = `Bearer ${await personToken(email, JSON.parse(roles))}`;
 });
 
+// The token a recipe and its changes made ("a GitHub Actions token for ..."), sent.
+Given("requests carry that token", async function () {
+  this.pubtest.headers.authorization = `Bearer ${await this.token()}`;
+});
+
 Given("I have sent {string} to {string}, answered {int}", async function (method, at, wanted) {
   await sent(this, method, at, this.pubtest.headers, undefined, wanted);
 });

@@ -13,6 +13,17 @@ Feature: OpenID Connect tokens (src/jwt.js): whose they are, and which are refus
     When the token is verified
     Then the result is "github:Sustenaut/business-plan/.github/workflows/deploy.yml@refs/heads/main"
 
+  Scenario: A token from a job of a reusable workflow is named by its caller, and also as that job of it
+    Given a GitHub Actions token for "Sustenaut/docs" at "refs/heads/main"
+    And its claim "job_workflow_ref" is "Sustenaut/pubrules/.github/workflows/job-doc-links.yml@0123abc"
+    When the token is verified
+    Then the result is:
+      """
+      {"by": "github:Sustenaut/docs/.github/workflows/deploy.yml@refs/heads/main",
+       "principals": ["github:Sustenaut/docs/.github/workflows/deploy.yml@refs/heads/main",
+         "github:Sustenaut/docs/.github/workflows/deploy.yml@refs/heads/main job=Sustenaut/pubrules/.github/workflows/job-doc-links.yml"]}
+      """
+
   Scenario Outline: A GitHub Actions token is refused unless for this audience, in date and from a trusted issuer: its <claim> is <value>
     Given a GitHub Actions token for "Sustenaut/business-plan" at "refs/heads/main"
     And its claim "<claim>" is "<value>"

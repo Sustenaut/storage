@@ -26,6 +26,31 @@ Feature: Buffers: files in folders, sent, read, listed and deleted by the princi
       """
     And a file "calls.avro" holding the bytes of "an Avro file of 5 bytes"
 
+  Scenario Outline: An inbox that names a reusable workflow's job takes that job alone: <repository> running <job>
+    Given the tenant "checks" is:
+      """
+      {"private": true, "inbox": true, "read": [], "delete": [],
+       "write": ["github:Sustenaut/docs/.github/workflows/deploy.yml@refs/heads/main job=Sustenaut/pubrules/.github/workflows/job-doc-links.yml"]}
+      """
+    And a GitHub Actions token for "<repository>" at "<ref>"
+    And its claim "job_workflow_ref" is "<job>"
+    And requests carry that token
+    When I send "PUT" to "/checks/inbox/links/a.avro" with the file "calls.avro"
+    Then the answer is <status>
+
+    Examples: The job it names, at whatever pin its caller chose
+      | repository     | ref             | job                                                                             | status |
+      | Sustenaut/docs | refs/heads/main | Sustenaut/pubrules/.github/workflows/job-doc-links.yml@0123abc                  | 200    |
+      | Sustenaut/docs | refs/heads/main | Sustenaut/pubrules/.github/workflows/job-doc-links.yml@refs/tags/v1.2.3         | 200    |
+
+    Examples: Refused: another job of the same run, another repository calling the public workflow, another branch
+      | repository     | ref              | job                                                                            | status |
+      | Sustenaut/docs | refs/heads/main  | Sustenaut/docs/.github/workflows/deploy.yml@refs/heads/main                    | 403    |
+      | Sustenaut/docs | refs/heads/main  | Sustenaut/pubrules/.github/workflows/job-osv.yml@0123abc                       | 403    |
+      | Sustenaut/docs | refs/heads/main  | elsewhere/pubrules/.github/workflows/job-doc-links.yml@0123abc                 | 403    |
+      | stranger/repo  | refs/heads/main  | Sustenaut/pubrules/.github/workflows/job-doc-links.yml@0123abc                 | 403    |
+      | Sustenaut/docs | refs/pull/9/merge | Sustenaut/pubrules/.github/workflows/job-doc-links.yml@0123abc                | 403    |
+
   Scenario: A sender stores a file
     Given requests carry a GitHub Actions token for "Sustenaut/sender" at "refs/heads/main"
     When I send "PUT" to "/calls/inbox/calls/2026-11-02/171800-web-abc.avro" with the file "calls.avro"
