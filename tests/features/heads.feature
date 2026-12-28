@@ -384,3 +384,66 @@ Feature: Named heads: the latest of something in a private tenant, moved only fr
   Scenario: A public tenant has no head to read, even for anyone
     When I GET "/open/head/board"
     Then the answer is 404
+
+  Scenario: Where files expire, the one a head points at stays, however long ago it moved
+    Given the tenant "brief" is:
+      """
+      {"private": true, "heads": true, "expire_days": 8, "read": [],
+       "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"], "kept": false}}
+      """
+    And the bucket already holds:
+      | key                                                                                 | content          | uploaded                 | kept  |
+      | brief/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/board.json | the text {"a":1} | 2026-10-30T09:00:00.000Z | false |
+      | brief/f/eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3/board.json | the text {"b":1} | 2026-11-20T09:00:00.000Z | false |
+    And "Sustenaut/release-controlplane" has moved the head "board" of "brief" to "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+    And the clean-up runs at "2026-11-20T10:00:00Z"
+    And requests carry a GitHub Actions token for "Sustenaut/release-controlplane" at "refs/heads/main"
+    When I GET "/brief/head/board"
+    Then the answer is 200
+    And the answer is the JSON:
+      """
+      {"a": 1}
+      """
+
+  Scenario: Where files expire, a head that was still for longer can move on
+    Given the tenant "brief" is:
+      """
+      {"private": true, "heads": true, "expire_days": 8, "read": [],
+       "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"], "kept": false}}
+      """
+    And the bucket already holds:
+      | key                                                                                 | content          | uploaded                 | kept  |
+      | brief/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/board.json | the text {"a":1} | 2026-10-30T09:00:00.000Z | false |
+      | brief/f/eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3/board.json | the text {"b":1} | 2026-11-20T09:00:00.000Z | false |
+    And "Sustenaut/release-controlplane" has moved the head "board" of "brief" to "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+    And the clean-up runs at "2026-11-20T10:00:00Z"
+    And requests carry a GitHub Actions token for "Sustenaut/release-controlplane" at "refs/heads/main"
+    And requests carry the header "If-Match" set to '"015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"'
+    When I send "PUT" to "/brief/head/board" with:
+      """
+      {"hash": "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3"}
+      """
+    Then the answer is 200
+
+  Scenario: Where files expire, a head's log loses its old places with their files
+    Given the tenant "brief" is:
+      """
+      {"private": true, "heads": true, "expire_days": 8, "read": [],
+       "write": ["github:Sustenaut/release-controlplane/.github/workflows/deploy.yml@refs/heads/main"], "files": {"types": ["json"], "kept": false}}
+      """
+    And the bucket already holds:
+      | key                                                                                 | content          | uploaded                 | kept  |
+      | brief/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/board.json | the text {"a":1} | 2026-10-30T09:00:00.000Z | false |
+      | brief/f/eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3/board.json | the text {"b":1} | 2026-10-30T09:00:00.000Z | false |
+    And "Sustenaut/release-controlplane" has moved the head "board" of "brief" to "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+    And "Sustenaut/release-controlplane" has moved the head "board" of "brief" to "eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3"
+    When the clean-up runs at "2026-11-20T10:00:00Z"
+    Then the bucket holds:
+      """
+      brief/f/eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3/board.json
+      brief/h/board
+      snaps/f/015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862/board.json
+      snaps/f/44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a/board.json
+      snaps/f/a1dd48c657971696c2087f2a6beb489ee65b25320b763222f10718dd93e9149e/board.json
+      snaps/f/eb8ed3ccb5023093b56f490a46501e88d09736687e609fdbc1c71b3df8b9ccd3/board.json
+      """
