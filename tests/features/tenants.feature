@@ -229,6 +229,22 @@ Feature: tenants.json: who reads and writes each tenant, and what it keeps
        "files": {"types": ["pdf", "txt", "json"], "kept": false}}
       """
 
+  Scenario: The observability tenant: the evaluator says whether its rules ran, its page reads it, never kept, gone after 8 days
+    When tenants.json's "observability" is read
+    Then the result is:
+      """
+      {"private": true, "heads": true, "read": ["k8s:observability/page"], "write": ["k8s:observability/evaluator"],
+       "expire_days": 8, "files": {"types": ["json"], "kept": false}}
+      """
+
+  Scenario: The signals buffer: observability's page reads what waits, and the ingest pod alone deletes
+    When tenants.json's "signals" is read
+    Then the result is:
+      """
+      {"private": true, "inbox": true, "read": ["k8s:integrations/ingest", "k8s:observability/page"],
+       "write": ["k8s:observability/evaluator", "k8s:integrations/ingest"], "delete": ["k8s:integrations/ingest"]}
+      """
+
   Scenario: The doc-link-checks buffer: pubrules' link check job, called from docs' ci.yml on main, writes the nightly link checks, the ingest pod alone loads and deletes them
     When tenants.json's "doc-link-checks" is read
     Then the result's "private" is "true"
