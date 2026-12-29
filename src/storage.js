@@ -728,13 +728,22 @@ function extension(name) {
 // while it has photos, is left alone rather than emptied on a bad day, and
 // a private tenant always is.
 // A tenant with "expire_days" (drafts): its files older than that go, private or not,
-// kept ones never; nothing asks a list which are in use.
+// kept ones never; nothing asks a list which are in use. A file one of its heads points at
+// stays, however old, or the head could be neither read nor moved again. Where a head
+// pointed before that goes from its log. The heads are read last, just before deleting.
 async function expire(env, tenantId, tenant, now) {
   const cutoff = now - tenant.expire_days * 86400e3;
-  const doomed = (await listAll(env, `${tenantId}/f/`))
+  const old = (await listAll(env, `${tenantId}/f/`))
     .filter((o) => o.customMetadata?.kept !== "true")
     .filter((o) => Date.parse(o.customMetadata?.uploaded || o.uploaded) < cutoff)
     .map((o) => o.key);
+  const moves = tenant.heads ? await listAll(env, `${tenantId}/l/`) : [];
+  const past = moves.filter((o) => Date.parse(o.customMetadata?.time) < cutoff).map((o) => o.key);
+  const named = new Set();
+  for (const { key } of tenant.heads ? await listAll(env, `${tenantId}/h/`) : []) {
+    named.add(JSON.parse(await (await env.STORAGE.get(key)).text()).key);
+  }
+  const doomed = [...old.filter((key) => !named.has(key)), ...past];
   for (let i = 0; i < doomed.length; i += 1000) await env.STORAGE.delete(doomed.slice(i, i + 1000));
   return { deleted: doomed };
 }

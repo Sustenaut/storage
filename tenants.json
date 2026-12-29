@@ -259,7 +259,8 @@
     "private": true,
     "inbox": true,
     "read": [
-      "k8s:integrations/ingest"
+      "k8s:integrations/ingest",
+      "k8s:observability/page"
     ],
     "write": [
       "k8s:observability/evaluator",
@@ -268,6 +269,23 @@
     "delete": [
       "k8s:integrations/ingest"
     ]
+  },
+  "observability": {
+    "private": true,
+    "heads": true,
+    "read": [
+      "k8s:observability/page"
+    ],
+    "write": [
+      "k8s:observability/evaluator"
+    ],
+    "expire_days": 8,
+    "files": {
+      "types": [
+        "json"
+      ],
+      "kept": false
+    }
   },
   "notifier": {
     "private": true,
