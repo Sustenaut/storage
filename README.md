@@ -375,7 +375,8 @@ sdist of a pin with none of those. A tenant with `"simple": true` serves a
 [simple repository index](https://peps.python.org/pep-0503/) of its files
 at `/<tenant>/simple/<project>/`, each link carrying its SHA-256, so pip
 can install from it. A file storage refuses is reported with storage's
-answer, the others are still copied, and the run fails:
+answer, the others are still copied, and the run fails; any other failed
+upload ends the run at once:
 
 ```sh
 pip install --require-hashes --index-url https://storage.sustenaut.eu/pypi/simple/ -r tests/requirements.lock

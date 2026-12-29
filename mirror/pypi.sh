@@ -15,9 +15,11 @@
 # digest is checked against the download and storage's id against both, so
 # pip checks what it gets: storage only has to be there. Copied files are
 # skipped by a HEAD request. Run by .github/workflows/mirror.yml; DRY_RUN=1
-# lists what it would copy. A file storage refuses is reported with storage's
-# answer and the rest are still copied; the run then fails.
+# lists what it would copy. A file storage refuses (400, 413 or 415) is
+# reported with storage's answer and the rest are still copied; the run then
+# fails. Any other failed upload ends the run at once, as the rest would too.
 set -euo pipefail
+shopt -s extglob
 
 STORAGE="${STORAGE:-https://storage.sustenaut.eu}"
 LOCKS="${LOCKS:?LOCKS is where mirror/locks.sh put the lock files}"
@@ -98,10 +100,14 @@ while IFS=$'\t' read -r project name sha url; do
   actual="$(sha256sum "$work/$name" | cut -d' ' -f1)"
   [[ "$actual" == "$sha" ]] || { echo "::error::$name: PyPI says $sha, the download is $actual"; exit 1; }
   rm -f "$work/.answer"
-  if ! curl -sS --fail-with-body --retry 3 --retry-all-errors -o "$work/.answer" -H "Authorization: Bearer $(token)" \
-    -F "file=@$work/$name;filename=$name" -F "subject=$project" "$STORAGE/pypi/files"; then
+  if ! code="$(curl -sS --fail-with-body --retry 3 --retry-all-errors -o "$work/.answer" -w '%{http_code}' \
+    -H "Authorization: Bearer $(token)" -F "file=@$work/$name;filename=$name" -F "subject=$project" "$STORAGE/pypi/files")"; then
     answer="$(head -c 500 "$work/.answer" 2>/dev/null | tr '\r\n' '  ' || true)"
-    echo "::error::$name: storage refused it: ${answer:-no answer}"
+    if [[ "$code" != @(400|413|415) ]]; then
+      echo "::error::$name: the upload failed ($code): ${answer:-no answer}"
+      exit 1
+    fi
+    echo "::error::$name: storage refused it ($code): ${answer:-no answer}"
     refused=$((refused + 1))
     rm -f "$work/$name"
     continue
