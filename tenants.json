@@ -291,7 +291,8 @@
     "private": true,
     "heads": true,
     "read": [
-      "k8s:notifier/app"
+      "k8s:notifier/app",
+      "k8s:observability/page"
     ],
     "write": [
       "k8s:notifier/app"
