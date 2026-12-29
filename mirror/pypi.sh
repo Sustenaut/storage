@@ -15,7 +15,8 @@
 # digest is checked against the download and storage's id against both, so
 # pip checks what it gets: storage only has to be there. Copied files are
 # skipped by a HEAD request. Run by .github/workflows/mirror.yml; DRY_RUN=1
-# lists what it would copy.
+# lists what it would copy. A file storage refuses is reported with storage's
+# answer and the rest are still copied; the run then fails.
 set -euo pipefail
 
 STORAGE="${STORAGE:-https://storage.sustenaut.eu}"
@@ -82,7 +83,7 @@ for (project, version), hashes in sorted(pins.items()):
 PY
 }
 
-copied=0 skipped=0
+copied=0 skipped=0 refused=0
 while IFS=$'\t' read -r project name sha url; do
   if there "$sha" "$name"; then
     skipped=$((skipped + 1))
@@ -96,12 +97,21 @@ while IFS=$'\t' read -r project name sha url; do
   curl -fsSL --retry 5 --retry-all-errors -o "$work/$name" "$url"
   actual="$(sha256sum "$work/$name" | cut -d' ' -f1)"
   [[ "$actual" == "$sha" ]] || { echo "::error::$name: PyPI says $sha, the download is $actual"; exit 1; }
-  id="$(curl -fsS --retry 3 --retry-all-errors -H "Authorization: Bearer $(token)" \
-    -F "file=@$work/$name;filename=$name" -F "subject=$project" "$STORAGE/pypi/files" | jq -r .id)"
+  rm -f "$work/.answer"
+  if ! curl -sS --fail-with-body --retry 3 --retry-all-errors -o "$work/.answer" -H "Authorization: Bearer $(token)" \
+    -F "file=@$work/$name;filename=$name" -F "subject=$project" "$STORAGE/pypi/files"; then
+    answer="$(head -c 500 "$work/.answer" 2>/dev/null | tr '\r\n' '  ' || true)"
+    echo "::error::$name: storage refused it: ${answer:-no answer}"
+    refused=$((refused + 1))
+    rm -f "$work/$name"
+    continue
+  fi
+  id="$(jq -r .id "$work/.answer")"
   [[ "$id" == "$sha" ]] || { echo "::error::$name: storage named it $id, not $sha"; exit 1; }
   echo "copied $project $name ($sha)"
   copied=$((copied + 1))
   rm -f "$work/$name"
 done < <(plan)
 
-echo "$copied copied, $skipped already there"
+echo "$copied copied, $skipped already there, $refused refused"
+((refused == 0))
