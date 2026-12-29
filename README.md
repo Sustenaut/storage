@@ -23,7 +23,7 @@ in [integrations](https://github.com/Sustenaut/integrations), on its `Caller`.
 | `GET /<tenant>/p/<id>/<width>.jpg` (or `.webp`) | A photo, cached for good: the id is a hash of the photo's content, so a photo never changes. |
 | `POST /<tenant>/upload` | Stores a photo from the tenant's editor (multipart fields named `<width>.jpg` and `<width>.webp`, made in the browser) and answers its description: `{id, width, height, widths, formats}`. |
 | `GET /<tenant>/f/<id>/<name>` | A file, cached for good: the id is the SHA-256 of its content. |
-| `POST /<tenant>/files` | Stores one file (multipart field `file`, optional `name`, `label` such as "OPP-02 market report v3", `subject` such as a card's id, `kept=true`) for a tenant with `files`, and answers `{id, name, url, type, size, label, subject, kept}`. |
+| `POST /<tenant>/files` | Stores one file (multipart field `file`, optional `name`, `label` such as "OPP-02 market report v3", `subject` such as a card's id, `kept=true`; a name is letters, digits, `.`, `_` and `-`, at most 255) for a tenant with `files`, and answers `{id, name, url, type, size, label, subject, kept}`. |
 | `GET /<tenant>/head/<name>` | The file a named head points at, with its hash as `ETag`, for a private tenant with `heads` (below). |
 | `PUT /<tenant>/head/<name>` | Moves the head to a stored file. |
 | `GET /<tenant>/head/<name>/log` | Where the head has pointed, newest first. |
@@ -374,7 +374,9 @@ pure wheels, CPython 3.12 to 3.14 (or abi3) on manylinux x86_64, or the
 sdist of a pin with none of those. A tenant with `"simple": true` serves a
 [simple repository index](https://peps.python.org/pep-0503/) of its files
 at `/<tenant>/simple/<project>/`, each link carrying its SHA-256, so pip
-can install from it:
+can install from it. A file storage refuses is reported with storage's
+answer, the others are still copied, and the run fails; any other failed
+upload ends the run at once:
 
 ```sh
 pip install --require-hashes --index-url https://storage.sustenaut.eu/pypi/simple/ -r tests/requirements.lock

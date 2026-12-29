@@ -317,3 +317,36 @@ Feature: Files: a tenant's documents, stored under their content's SHA-256 and s
        "type": "application/pdf", "size": 21, "label": "", "subject": "", "kept": true}
       """
     And the bucket's "opportunity/f/a1ef702528f0a2e6bdf709acb3c19521fba134f5cd971404796d54f6e65d687e/offer.pdf" has the metadata "kept" set to "true"
+
+  Scenario: A wheel whose name is longer than 120 characters is stored, served and linked in the index
+    Given the tenant "pypi" is:
+      """
+      {"private": false, "repository": "Sustenaut/business-plan", "simple": true, "files": {"types": ["whl"], "max_bytes": 1000, "kept": true}}
+      """
+    And requests carry the header "Authorization" set to "Bearer good"
+    And the form "wheel" holding:
+      | field   | file     | content                |
+      | file    | file.bin | the bytes 50 4b 03 04 |
+      | name    |          | tree_sitter_typescript-0.23.2-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl |
+      | subject |          | tree-sitter-typescript |
+    When I send "POST" to "/pypi/files" with the file "wheel"
+    Then the answer is 200
+    When I GET "/pypi/f/8dcc7e601606217f3b754766511182a916b17e9a26a94c9d887104eba92e9bb2/tree_sitter_typescript-0.23.2-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+    Then the answer is 200
+    When I GET "/pypi/simple/tree-sitter-typescript/"
+    Then the answer is 200
+    And the answer includes '#sha256=8dcc7e601606217f3b754766511182a916b17e9a26a94c9d887104eba92e9bb2">tree_sitter_typescript-0.23.2-cp39-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl</a>'
+
+  Scenario Outline: A file's name is at most 255 characters: <length> is answered <status>
+    Given requests carry the header "Authorization" set to "Bearer good"
+    And the form "long" holding:
+      | field | file     | content |
+      | file  | file.bin | a PDF   |
+      | name  |          | <name>  |
+    When I send "POST" to "/opportunity/files" with the file "long"
+    Then the answer is <status>
+
+    Examples:
+      | length | status | name |
+      | 255    | 200    | aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf |
+      | 256    | 400    | aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf |

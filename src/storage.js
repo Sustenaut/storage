@@ -115,15 +115,20 @@ const MAX_BYTES = 3 * 1024 * 1024;
 const GRACE_DAYS = 30;
 const CLEAN_EVERY_HOURS = 20;
 const LAST_CLEAN = "_clean/last";
+// A file's name. A wheel's holds all its platform tags and passes 120 characters
+// (PyPI takes it), so a file's may be as long as a filesystem takes: 255.
+const NAME_MAX = 255;
+const FILE_NAME = `[A-Za-z0-9][A-Za-z0-9._-]{0,${NAME_MAX - 1}}`;
+const WHOLE_FILE_NAME = new RegExp(`^${FILE_NAME}$`);
 const PHOTO = /^\/([a-z0-9-]+)\/p\/([0-9a-f]{16})\/(\d+)\.(jpg|webp)$/;
-const FILE = /^\/([a-z0-9-]+)\/f\/([0-9a-f]{64})\/([A-Za-z0-9][A-Za-z0-9._-]{0,119})$/;
+const FILE = new RegExp(`^/([a-z0-9-]+)/f/([0-9a-f]{64})/(${FILE_NAME})$`);
 const FILE_MAX_BYTES = 25 * 1024 * 1024; // when the tenant names none; Pages takes 100 MB a request
 const LABEL_CHARS = 200;
 const HEAD = /^\/([a-z0-9-]+)\/head\/([a-z0-9][a-z0-9._-]{0,63})(\/log)?$/;
 const HASH = /^[0-9a-f]{64}$/;
 const BUFFER = /^\/([a-z0-9-]+)\/((inbox|rejected)\/(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/){0,5}[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.avro|batches\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}\.json)$/;
 const BUFFER_PREFIX = /^(inbox|batches|rejected)\/(?:[A-Za-z0-9][A-Za-z0-9._-]*\/)*(?:[A-Za-z0-9][A-Za-z0-9._-]*)?$/;
-const FILE_PREFIX = /^f\/(?:[0-9a-f]{0,63}|[0-9a-f]{64}(?:\/[A-Za-z0-9._-]{0,120})?)$/;
+const FILE_PREFIX = /^f\/(?:[0-9a-f]{0,63}|[0-9a-f]{64}(?:\/[A-Za-z0-9._-]{0,255})?)$/;
 const BUFFER_MAX_BYTES = 50 * 1024 * 1024;
 const LIST_LIMIT = 1000;
 // Terraform's provider network mirror protocol, for a tenant with "providers":
@@ -574,7 +579,7 @@ export async function uploadFile(request, env, tenantId, tenant) {
   }
   if (!file || typeof file === "string") throw status(400, "no file");
   const name = String(form.get("name") || file.name || "").trim();
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(name)) throw status(400, "the name is letters, digits, dots, dashes and underscores, at most 120");
+  if (!WHOLE_FILE_NAME.test(name)) throw status(400, `the name is letters, digits, dots, dashes and underscores, at most ${NAME_MAX}`);
   const ext = extension(name);
   const kind = FILE_TYPES[ext];
   if (!kind || !tenant.files.types.includes(ext)) throw status(415, `${tenantId} takes ${tenant.files.types.join(", ")}, not .${ext}`);
